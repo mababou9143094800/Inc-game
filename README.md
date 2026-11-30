@@ -1,21 +1,28 @@
 # La Ruche Infinie
 
-Un jeu incrémental (idle game) sur le thème des abeilles, en un seul fichier HTML, sans dépendance.
+Un jeu incrémental (idle game) sur le thème des abeilles, en un seul fichier HTML, sans dépendance. Ouvrez `index.html` dans un navigateur pour jouer.
 
-## Jouer
+## Progression
 
-Ouvrez `index.html` dans un navigateur. Aucune installation n'est nécessaire.
+Le jeu est conçu pour durer des jours, avec plusieurs boucles de prestige. Sur une simulation sans fleurs dorées ni jardin (3 clics par seconde pendant 2 h, puis aucun clic) : 1 million de gouttes en ~25 min, 1 milliard en ~2 h, 1 000 milliards en ~15 h, et la production augmente encore au-delà de 60 h.
 
-## Règles
+## Mécaniques
 
-- **Cliquez sur le rayon** pour récolter des gouttes de miel.
-- **Colonie** : achetez 10 types de producteurs (abeilles ouvrières, butineuses, cadres de cire, ruches, champs de lavande, apiculteurs, mielleries, vergers enchantés, reines ancestrales, constellations). Chaque achat augmente le prix de 15 %. Achat par ×1, ×10, ×100 ou Max.
-- **Améliorations** : doublent la production d'un producteur, renforcent les clics ou toute la colonie.
-- **Fleur dorée** : apparaît de temps en temps sur le rayon. Attrapez-la pour un bonus de miel, une frénésie (production ×7) ou une ruée sucrée (clics ×77).
-- **Succès** : 38 succès, chacun donne +1 % de production.
-- **Essaimage** (prestige) : recommencez une colonie pour gagner de la gelée royale (+5 % de production par gelée, à vie) et achetez des trésors royaux permanents.
-- Le rayon se remplit d'alvéoles au fur et à mesure que vous approchez de votre prochain achat.
+- **Récolte manuelle** : cliquez sur le rayon. Les améliorations des ouvrières et la série « Mille antennes » renforcent les clics, et la série « Toucher de miel » ajoute 1 % de la production par seconde à chaque clic.
+- **Colonie** : 18 bâtiments, de l'abeille ouvrière à la ruche-monde. Prix +15 % par achat ; achat ×1/×10/×100/Max et vente (remboursement de 25 %).
+- **Améliorations** (plus de 300) :
+  - 13 paliers par bâtiment (×2 à 1, 5, 25, 50, 100… 500 exemplaires) ;
+  - « Mille antennes » : +0,1 par bâtiment non-ouvrière pour les ouvrières et les clics, puis ×5, ×10, ×20… ;
+  - alliances des butineuses : bâtiment ×2 et butineuses +1 % par bâtiment de ce type ;
+  - 30 variétés de miel (+5 à +10 % de production) ;
+  - nourrices : convertissent le nectar des succès en production ;
+  - améliorations des fleurs dorées.
+- **Succès et nectar** : 240 succès, chacun donne 4 % de nectar. Les 8 améliorations « Nourrices » multiplient la production selon le nectar.
+- **Fleurs dorées** : nectar chanceux, frénésie (×7), floraison (+10 % par bâtiment d'un type), ruée sucrée (clics ×777), cascade de nectar, tempête de fleurs, cristal de miel. Les effets se cumulent.
+- **Cristaux de miel** (dès 1 milliard récolté) : un toutes les 3 h, même hors ligne. Ils servent à monter les bâtiments de niveau (+1 % par niveau).
+- **Jardin** (Champ de lavande niveau 1) : 11 plantes à découvrir par croisement de plantes voisines, chacune avec son effet (production, clics, fleurs dorées, prix), et une mauvaise herbe à arracher. Le jardin s'agrandit avec le niveau du Champ de lavande.
+- **Essaimage** (prestige) : gelée royale = racine cubique du miel total / 1 milliard. Chaque gelée donne +1 % de production à vie. Il y a 20 trésors royaux en arbre (clics, départ rapide, hors ligne, réductions, jardin, cristaux, abeille gardienne…).
 
 ## Sauvegarde
 
-Sauvegarde automatique toutes les 10 secondes dans le navigateur (localStorage), progression hors ligne (50 % pendant 8 h, ou 100 % pendant 24 h avec la Mémoire de la ruche), export et import par code dans l'onglet Options.
+Sauvegarde automatique toutes les 10 s dans le navigateur, progression hors ligne (25 % pendant 6 h de base, jusqu'à 100 % pendant 72 h avec les trésors royaux), export et import par code, notation scientifique en option.
