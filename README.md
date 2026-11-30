@@ -32,7 +32,8 @@ Sauvegarde automatique toutes les 10 s dans le navigateur, progression hors lign
 Un onglet « Admin » caché s'affiche si l'on touche ou clique 7 fois de suite (en moins de 3 secondes) le titre « La Ruche Infinie », ce qui marche aussi sur téléphone. On peut aussi taper `ruche-admin` au clavier (hors champ de texte) ou ajouter `#admin` à l'adresse de la page. Il propose :
 
 - clic automatique (1 à 50 clics par seconde) ;
-- achat automatique des améliorations (les moins chères d'abord) et des bâtiments (le plus rentable d'abord) ;
+- achat automatique des améliorations (les moins chères d'abord) ;
+- achat automatique des bâtiments : l'automate simule l'achat de chaque bâtiment pour mesurer le vrai gain de production (bonus de Mille antennes et des alliances compris), vise celui qui a le meilleur score (temps pour réunir le prix + temps de remboursement), et achète au passage tout bâtiment qui coûte moins de 1 % de cet objectif, pour qu'aucun ne soit laissé de côté ;
 - capture automatique des fleurs dorées ;
 - accélération du temps (×1, ×10, ×100, ×1000) ;
 - raccourcis : +1 h de production, faire apparaître une fleur dorée, +10 cristaux, +100 gelées royales.

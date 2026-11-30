@@ -619,7 +619,7 @@ const DEF = () => ({
   crystals: 0, crystalT: 0, crystalsTotal: 0, plots: Array(36).fill(null), seeds: ['trefle'], seed: 'trefle', harvested: 0, sold: 0, cheated: false,
 });
 let S = DEF(), up = new Set(), roy = new Set(), ach = new Set();
-const AD = { on: false, click: false, rate: 20, up: false, bld: false, fl: false, speed: 1, acc: 0, nB: 0, nU: 0, nC: 0 };
+const AD = { on: false, click: false, rate: 20, up: false, bld: false, fl: false, speed: 1, acc: 0, nB: 0, nU: 0, nC: 0, nCheap: 0, target: null };
 function sync() { up = new Set(S.up); roy = new Set(S.royal); ach = new Set(S.ach); SCI = !!S.sci; }
 function hydrate(d) {
   const b = DEF();
@@ -1205,14 +1205,35 @@ function setAdmin(on) {
   else { if (tab === 'adm') setTab('col'); toast('Mode admin désactivé'); }
 }
 function cheat() { S.cheated = true; }
+/* Achat automatique des bâtiments.
+   1. Gain réel : on simule l'achat du prochain exemplaire et on mesure la hausse de production totale,
+      y compris le bonus de Mille antennes (chaque bâtiment renforce les ouvrières) et des alliances (butineuses).
+   2. Score = temps pour réunir le prix + temps pour que l'achat se rembourse ; on vise le score le plus bas.
+   3. En attendant de pouvoir payer l'objectif, tout bâtiment qui coûte moins de 1 % de son prix est acheté
+      au passage : les bâtiments peu rentables continuent d'être achetés au lieu d'être ignorés. */
+function simGain(fn) { const undo = fn(); calcPps(); const v = ppsBase; undo(); return v; }
+function evalBuild(p, base, income) {
+  const o = own(p.id), c = costP(p, 1);
+  const after = simGain(() => { S.owned[p.id] = o + 1; return () => { S.owned[p.id] = o; }; });
+  const gain = Math.max(after - base, 1e-12);
+  const wait = Math.max(0, c - S.honey) / income;
+  return { p, c, gain, pay: c / gain, score: wait + c / gain };
+}
 function buyBest() {
   for (let k = 0; k < 250; k++) {
     calcPps();
-    const gm = gMult();
-    let best = null, br = Infinity;
-    for (const p of P) { if (!known(p)) continue; const r = costP(p, 1) / (unitPps(p) * gm); if (r < br) { br = r; best = p; } }
-    if (!best || S.honey < costP(best, 1)) break;
-    S.honey -= costP(best, 1); S.owned[best.id] = own(best.id) + 1; AD.nB++;
+    const base = ppsBase, income = Math.max(.1, base + (AD.click ? clickVal() * AD.rate : 0));
+    const list = P.filter(known).map(p => evalBuild(p, base, income));
+    if (!list.length) break;
+    const best = list.reduce((a, b) => b.score < a.score ? b : a);
+    AD.target = best;
+    let pick = S.honey >= best.c ? best : null;
+    if (!pick) {
+      const cheap = list.filter(e => e !== best && e.c <= best.c * .01 && e.c <= S.honey).sort((a, b) => a.c - b.c)[0];
+      if (cheap) { pick = cheap; AD.nCheap++; }
+    }
+    if (!pick) break;
+    S.honey -= pick.c; S.owned[pick.p.id] = own(pick.p.id) + 1; AD.nB++;
   }
   calcPps(); syncBees();
 }
@@ -1252,7 +1273,9 @@ addEventListener('keydown', e => {
   if (keyBuf === 'ruche-admin') { keyBuf = ''; setAdmin(!AD.on); }
 });
 function renderAdmin() {
-  $('#aStat').textContent = `Depuis l’ouverture de la page, le mode automatique a fait ${fmt(AD.nC)} clics et acheté ${fmt(AD.nB)} bâtiments et ${fmt(AD.nU)} améliorations.` + (S.cheated ? ' Cette partie est marquée comme partie de test.' : '');
+  const t = AD.bld && AD.target;
+  $('#aStat').textContent = (t ? `Objectif bâtiment : ${t.p.name} (${fmt(t.c)} gouttes, rentabilisé en ${fmtT(t.pay)}). ` : '') +
+    `Depuis l’ouverture de la page, le mode automatique a fait ${fmt(AD.nC)} clics et acheté ${fmt(AD.nB)} bâtiments (dont ${fmt(AD.nCheap)} bon marché pris au passage) et ${fmt(AD.nU)} améliorations.` + (S.cheated ? ' Cette partie est marquée comme partie de test.' : '');
 }
 
 /* ================= Rendu ================= */
