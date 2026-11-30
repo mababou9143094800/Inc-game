@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Ruche Infinie</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Un jeu incrémental : récoltez du miel, agrandissez votre colonie et essaimez pour obtenir de la gelée royale.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a game, warm and buzzing
+   IDEA a beekeeper's comb frame: the comb fills cell by cell toward your next purchase
+   PICTURE a large honeycomb slab hanging from a wooden bar, bees orbiting it, a golden flower that appears now and then
+   COLOUR amber honey field, dark brown ink, wax yellow, lavender for royal jelly
+   TYPE Fredoka display + Nunito text
+   LAYOUT laptop: comb left (sticky) and shop right; phone: sticky counter, comb, then shop */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff3cf,#150d05);
+--panel:light-dark(#fffdf5,#22170a);
+--panel2:light-dark(#fff0c2,#2e1f0e);
+--ink:light-dark(#2a1808,#fcefd4);
+--muted:light-dark(#7a5626,#c9aa7a);
+--line:light-dark(#efd38c,#47321a);
+--honey:#f3a712;
+--honeyhi:#ffd96b;
+--honeylo:#dc8a04;
+--wax:light-dark(#ffe9aa,#4b3313);
+--waxedge:light-dark(#e6b84b,#6e4c1c);
+--field1:light-dark(#ffd257,#3b2609);
+--field2:light-dark(#f6a319,#170e04);
+--wood:light-dark(#9a6232,#6d4321);
+--lav:light-dark(#6a43c8,#b9a0ff);
+--lavbg:light-dark(#efe7ff,#2a2142);
+--ok:light-dark(#2d7a31,#8fdc8f);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:20}
+button{font-family:inherit;color:inherit}
+.gut{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:4px 20px;flex-wrap:wrap;padding-block:10px}
+h1{font:600 clamp(22px,3vw,34px)/1.05 Fredoka,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h1 small{display:block;font:600 14px/1.3 Nunito,system-ui,sans-serif;letter-spacing:0;color:var(--muted)}
+.count{text-align:right;margin-left:auto}
+.count b{display:block;font:700 clamp(26px,3.6vw,42px)/1 Fredoka,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.count span{color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap}
+.count span em{font-style:normal;color:var(--ink);font-weight:800}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:20px;grid-template-columns:minmax(0,1fr);padding-block:20px 56px}
+@media(min-width:780px){.wrap{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.hivecol{position:sticky;top:calc(env(safe-area-inset-top,0px) + 86px);align-self:start}}
+.field{position:relative;border-radius:24px;background:radial-gradient(circle at 50% 38%,var(--field1),var(--field2) 78%);overflow:hidden;aspect-ratio:400/470;max-height:calc(100svh - 130px);width:100%;user-select:none;-webkit-user-select:none}
+.hive{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.hive:focus-visible{outline:3px solid var(--ink);outline-offset:-6px;border-radius:24px}
+.hive svg{width:100%;height:100%;display:block}
+.comb{transform-box:fill-box;transform-origin:50% 0}
+.comb.pop{animation:pop .16s ease-out}
+@keyframes pop{50%{transform:scale(.965)}}
+.c{fill:var(--wax);stroke:var(--waxedge);stroke-width:2.5;transition:fill .35s}
+.c.p{fill:color-mix(in srgb,var(--wax) 45%,var(--honey))}
+.c.f{fill:url(#hg)}
+.wing{transform-box:fill-box;transform-origin:50% 100%;animation:flap .09s linear infinite alternate}
+@keyframes flap{to{transform:scaleY(.35)}}
+.float{position:absolute;pointer-events:none;font:700 22px Fredoka,system-ui,sans-serif;color:#2a1808;-webkit-text-stroke:3px var(--honeyhi);paint-order:stroke fill;animation:rise 1s ease-out forwards;white-space:nowrap;transform:translate(-50%,-50%);z-index:4}
+@keyframes rise{to{transform:translate(-50%,-190%);opacity:0}}
+.flower{position:absolute;width:74px;height:74px;border:0;padding:0;background:none;cursor:pointer;z-index:3;transform:translate(-50%,-50%);animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 4px 0 rgba(42,24,8,.25))}
+.flower svg{width:100%;height:100%;display:block}
+@keyframes bob{50%{transform:translate(-50%,-56%) rotate(16deg) scale(1.08)}}
+.buffs{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;z-index:2}
+.chip{background:var(--panel);color:var(--ink);border-radius:999px;padding:3px 12px;font-weight:800;font-size:13px;white-space:nowrap;border:1px solid var(--line)}
+.chip.l{background:var(--lavbg);color:var(--lav);border-color:transparent}
+.cap{position:absolute;left:12px;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;pointer-events:none;z-index:2}
+.cap p{margin:0;font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.cap p span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter{height:8px;border-radius:9px;background:var(--wax);margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--honey);border-radius:9px;transition:width .2s}
+.hint{margin:10px 4px 0;font-size:14px;color:var(--muted)}
+.shop{background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px;background:var(--panel2);border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;background:none;color:var(--muted);font-weight:800;font-size:15px;padding:10px 14px;border-radius:12px;cursor:pointer;min-height:44px;position:relative}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.tab:focus-visible,.buy:focus-visible,.up:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
+.dot{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--honey);color:#2a1808;font-size:12px;margin-left:6px;padding:0 5px}
+.dot.l{background:var(--lav);color:#fff}
+.pane{padding:14px 16px 18px}
+.pane h2{font:600 22px/1.1 Fredoka,system-ui,sans-serif;letter-spacing:-.01em;margin:4px 0 10px}
+.pane p{margin:0 0 12px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.bar p{margin:0;color:var(--muted);font-size:14px}
+.seg{display:inline-flex;background:var(--panel2);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;font-weight:800;font-size:14px;padding:8px 12px;border-radius:9px;cursor:pointer;color:var(--muted);min-height:38px}
+.seg button[aria-pressed=true]{background:var(--honey);color:#2a1808}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.hex{width:50px;height:56px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(var(--honeyhi),var(--honey));display:grid;place-items:center;font:700 18px Fredoka,system-ui,sans-serif;color:#2a1808;font-variant-numeric:tabular-nums}
+.hex.s{font-size:14px}
+.row.myst .hex{background:var(--wax);color:var(--muted)}
+.row.myst .nm{color:var(--muted)}
+.nm{font:600 17px/1.2 Fredoka,system-ui,sans-serif;display:block}
+.sub{display:block;font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px}
+.buy{min-width:112px;min-height:50px;border-radius:14px;border:0;background:var(--honey);color:#2a1808;font-weight:800;font-size:15px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px 10px;white-space:nowrap;box-shadow:0 3px 0 var(--honeylo)}
+.buy small{font-size:12px;font-weight:700;opacity:.8}
+.buy:hover:not(:disabled){filter:brightness(1.06)}
+.buy:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--honeylo)}
+.buy:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed;box-shadow:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),1fr));gap:10px}
+.up{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:16px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:112px}
+.up:hover:not(:disabled){border-color:var(--honey)}
+.up:disabled{cursor:not-allowed;opacity:.62}
+.up .un{font:600 16px/1.2 Fredoka,system-ui,sans-serif}
+.up .uf{font-size:13px;color:var(--muted)}
+.up .ud{font-size:14px;font-weight:700;flex:1}
+.up .uc{font-weight:800;font-size:15px;margin-top:6px;white-space:nowrap}
+.up.r{background:var(--lavbg);border-color:transparent}
+.up.r .uc{color:var(--lav)}
+.up.own{opacity:1;cursor:default}
+.up.own .uc{color:var(--ok)}
+.empty{color:var(--muted);padding:18px 0;margin:0}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:800;color:var(--muted);padding:6px 0}
+.owned{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.owned span{font-size:13px;background:var(--panel2);border-radius:999px;padding:3px 10px}
+.jelly{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:6px 0 14px}
+.jelly div{background:var(--lavbg);border-radius:16px;padding:10px 12px}
+.jelly b{display:block;font:700 26px/1.1 Fredoka,system-ui,sans-serif;color:var(--lav);white-space:nowrap}
+.jelly span{font-size:13px;font-weight:700;color:var(--muted)}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-weight:800;font-size:15px;cursor:pointer;min-height:48px;background:var(--panel2);border:1px solid var(--line)}
+.btn.main{background:var(--lav);color:#fff;border-color:transparent}
+.btn.warn{background:#c2361f;color:#fff;border-color:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.ach div{border-radius:14px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line)}
+.ach div b{display:block;font:600 15px/1.2 Fredoka,system-ui,sans-serif}
+.ach div span{font-size:13px;color:var(--muted)}
+.ach div.no{opacity:.5;border-style:dashed;background:none}
+.ach div:not(.no){background:linear-gradient(var(--honeyhi),var(--honey));border-color:transparent;color:#2a1808}
+.ach div:not(.no) span{color:#5a3a10}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;margin:0}
+dt,dd{padding:8px 0;border-bottom:1px solid var(--line);margin:0}
+dt{color:var(--muted);font-weight:600}
+dd{font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,Menlo,monospace;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:10px;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--muted)}
+.toasts{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:30;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:700;font-size:15px;max-width:380px;animation:tin .25s ease-out;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.toast.l{background:var(--lav);color:#fff}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+@media(max-width:600px){.toast{font-size:14px;padding:8px 12px}.count{text-align:left;margin-left:0}.top-in{flex-direction:column;align-items:flex-start}.top-in h1 small{display:none}.buy{min-width:96px}.row{grid-template-columns:44px minmax(0,1fr) auto;gap:10px}.hex{width:42px;height:48px;font-size:16px}.pane{padding:12px}}
+@media(prefers-reduced-motion:reduce){.wing,.flower,.float,.comb.pop{animation:none}.float{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in gut">
+    <h1>La Ruche Infinie<small>Récoltez, agrandissez, essaimez.</small></h1>
+    <div class="count" aria-live="off">
+      <b id="honey">0</b>
+      <span>gouttes de miel · <em id="pps">0</em> par seconde</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap gut">
+  <section class="hivecol" aria-label="La ruche">
+    <div class="field" id="field">
+      <button class="hive" id="hive" aria-label="Récolter du miel">
+        <svg viewBox="0 0 400 470" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+          <defs>
+            <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color:var(--honeyhi)"/>
+              <stop offset="1" style="stop-color:var(--honeylo)"/>
+            </linearGradient>
+            <g id="bee">
+              <ellipse class="wing" cx="-3" cy="-10" rx="7" ry="6" fill="#ffffff" opacity=".8"/>
+              <ellipse class="wing" cx="5" cy="-9" rx="5.5" ry="5" fill="#ffffff" opacity=".65"/>
+              <path d="M-12 0 l-6 0" stroke="#2a1808" stroke-width="2.4" stroke-linecap="round"/>
+              <ellipse cx="0" cy="0" rx="12.5" ry="8.5" fill="#ffc93c" stroke="#2a1808" stroke-width="1.6"/>
+              <path d="M-5 -7.6 q2.5 7.6 0 15.2 M1.5 -8.4 q2.5 8.4 0 16.8" stroke="#2a1808" stroke-width="3.4" fill="none"/>
+              <circle cx="10" cy="-.5" r="5.4" fill="#2a1808"/>
+              <circle cx="11.6" cy="-2.2" r="1.4" fill="#ffffff"/>
+            </g>
+          </defs>
+          <ellipse cx="200" cy="402" rx="120" ry="9" fill="#2a1808" opacity=".14"/>
+          <g class="comb" id="comb">
+            <rect x="58" y="20" width="284" height="22" rx="8" style="fill:var(--wood)"/>
+            <rect x="58" y="20" width="284" height="7" rx="4" fill="#ffffff" opacity=".18"/>
+            <g id="cells"></g>
+          </g>
+          <g id="bees"></g>
+        </svg>
+      </button>
+      <div class="buffs" id="buffs"></div>
+      <div class="cap" id="cap"><p><span id="capt">Prochain achat</span><span id="capp">0 %</span></p><div class="meter"><i id="meter"></i></div></div>
+    </div>
+    <p class="hint">Cliquez sur le rayon pour récolter. Une fleur dorée apparaît parfois : attrapez-la vite.</p>
+  </section>
+
+  <section class="shop" aria-label="Boutique">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-t="col" aria-selected="true">Colonie</button>
+      <button class="tab" role="tab" data-t="up" aria-selected="false">Améliorations<span class="dot" id="dup" hidden>0</span></button>
+      <button class="tab" role="tab" data-t="ess" aria-selected="false">Essaimage<span class="dot l" id="dess" hidden>!</span></button>
+      <button class="tab" role="tab" data-t="ach" aria-selected="false">Succès</button>
+      <button class="tab" role="tab" data-t="sta" aria-selected="false">Statistiques</button>
+      <button class="tab" role="tab" data-t="opt" aria-selected="false">Options</button>
+    </div>
+
+    <div class="pane" id="p-col" role="tabpanel">
+      <div class="bar">
+        <p>Chaque achat augmente le prix de 15 %.</p>
+        <div class="seg" id="seg">
+          <button data-b="1">×1</button><button data-b="10">×10</button><button data-b="100">×100</button><button data-b="max">Max</button>
+        </div>
+      </div>
+      <div id="prod"></div>
+    </div>
+
+    <div class="pane" id="p-up" role="tabpanel" hidden>
+      <div class="grid" id="ups"></div>
+      <p class="empty" id="upsEmpty" hidden>Aucune amélioration disponible pour l’instant. Agrandissez la colonie pour en débloquer.</p>
+      <details><summary>Améliorations achetées (<span id="upn">0</span>)</summary><div class="owned" id="upo"></div></details>
+    </div>
+
+    <div class="pane" id="p-ess" role="tabpanel" hidden>
+      <h2>Essaimage</h2>
+      <p>La reine quitte la ruche avec une partie de l’essaim pour fonder une nouvelle colonie. Vous perdez votre miel, vos bâtiments et vos améliorations, mais gagnez de la <b>gelée royale</b>. Chaque gelée obtenue augmente définitivement la production de 5 %.</p>
+      <div class="jelly">
+        <div><b id="jNow">0</b><span>gelée disponible</span></div>
+        <div><b id="jBonus">+0 %</b><span>bonus de production</span></div>
+        <div><b id="jGain">+0</b><span>si vous essaimez</span></div>
+      </div>
+      <p class="note" id="jNext"></p>
+      <div class="btns"><button class="btn main" id="prestige" disabled>Essaimer</button></div>
+      <h2>Trésors royaux</h2>
+      <p class="note">Achetés avec la gelée disponible ; le bonus de production reste calculé sur toute la gelée jamais obtenue.</p>
+      <div class="grid" id="roy"></div>
+    </div>
+
+    <div class="pane" id="p-ach" role="tabpanel" hidden>
+      <h2 id="achH">Succès</h2>
+      <p class="note">Chaque succès augmente la production de 1 %.</p>
+      <div class="ach" id="ach"></div>
+    </div>
+
+    <div class="pane" id="p-sta" role="tabpanel" hidden>
+      <dl id="stats"></dl>
+    </div>
+
+    <div class="pane" id="p-opt" role="tabpanel" hidden>
+      <h2>Sauvegarde</h2>
+      <p class="note">La partie est sauvegardée automatiquement toutes les 10 secondes dans ce navigateur. <span id="saved"></span></p>
+      <div class="btns">
+        <button class="btn" id="bSave">Sauvegarder maintenant</button>
+        <button class="btn" id="bExport">Exporter</button>
+        <button class="btn" id="bImport">Importer</button>
+      </div>
+      <label for="io" class="note">Code de sauvegarde (copiez-le pour l’exporter, collez-en un pour l’importer)</label>
+      <textarea id="io" spellcheck="false"></textarea>
+      <p class="note" id="ioMsg"></p>
+      <h2>Recommencer</h2>
+      <p class="note">Efface tout, y compris la gelée royale et les succès.</p>
+      <div class="btns"><button class="btn warn" id="bReset">Réinitialiser la partie</button></div>
+    </div>
+  </section>
+</main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const SUF = ['', 'K', 'M', 'Md', 'Bn', 'Bd', 'Tn', 'Td', 'Qn', 'Qd', 'Sx', 'Sd', 'Sp'];
+function fmt(n, d = 0) {
+  if (!isFinite(n)) return '∞';
+  if (n < 1000) {
+    if (d && n < 100) { const v = Math.floor(n * 10) / 10; return v.toFixed(v % 1 ? 1 : 0).replace('.', ','); }
+    return String(Math.floor(n));
+  }
+  const e = Math.floor(Math.log10(n) / 3);
+  if (e < SUF.length) {
+    let v = n / 10 ** (e * 3);
+    const dg = v < 10 ? 2 : v < 100 ? 1 : 0;
+    v = Math.floor(v * 10 ** dg) / 10 ** dg;
+    return v.toFixed(dg).replace('.', ',') + ' ' + SUF[e];
+  }
+  return n.toExponential(2).replace('.', ',').replace('e+', 'e');
+}
+function fmtT(s) {
+  s = Math.floor(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  if (h >= 24) return `${Math.floor(h / 24)} j ${h % 24} h`;
+  return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(x).padStart(2, '0')} s` : `${x} s`;
+}
+const pct = v => Math.round(v * 100).toLocaleString('fr-FR') + ' %';
+
+/* ---------- Données du jeu ---------- */
+const P = [
+  { id: 'ouv', name: 'Abeille ouvrière', pl: 'abeilles ouvrières', cost: 15, pps: .1, desc: 'Dévouée, elle rapporte quelques gouttes.', a: 'Première recrue' },
+  { id: 'but', name: 'Butineuse', pl: 'butineuses', cost: 100, pps: 1, desc: 'Elle connaît chaque fleur du jardin.', a: 'Exploratrice' },
+  { id: 'cad', name: 'Cadre de cire', pl: 'cadres de cire', cost: 1100, pps: 8, desc: 'Plus d’alvéoles, plus de miel.', a: 'Bâtisseur' },
+  { id: 'ruc', name: 'Ruche en bois', pl: 'ruches en bois', cost: 12000, pps: 47, desc: 'Une colonie entière à votre service.', a: 'Propriétaire' },
+  { id: 'lav', name: 'Champ de lavande', pl: 'champs de lavande', cost: 130000, pps: 260, desc: 'Des hectares de nectar violet.', a: 'Parfum de Provence' },
+  { id: 'api', name: 'Apiculteur', pl: 'apiculteurs', cost: 1.4e6, pps: 1400, desc: 'Il soigne les ruches avec passion.', a: 'Chef d’équipe' },
+  { id: 'mie', name: 'Miellerie', pl: 'mielleries', cost: 2e7, pps: 7800, desc: 'Extraction et mise en pot à la chaîne.', a: 'Industriel' },
+  { id: 'ver', name: 'Verger enchanté', pl: 'vergers enchantés', cost: 3.3e8, pps: 44000, desc: 'Les arbres y fleurissent toute l’année.', a: 'Printemps éternel' },
+  { id: 'rei', name: 'Reine ancestrale', pl: 'reines ancestrales', cost: 5.1e9, pps: 260000, desc: 'Sa seule présence fait couler le miel.', a: 'Audience royale' },
+  { id: 'con', name: 'Constellation', pl: 'constellations', cost: 7.5e10, pps: 1.6e6, desc: 'Des abeilles qui butinent les étoiles.', a: 'Voie ambrée' },
+];
+const TIERS = [
+  { n: 1, m: 10, t: 'Entraînement' }, { n: 5, m: 50, t: 'Pollen sélectionné' }, { n: 25, m: 500, t: 'Cire renforcée' },
+  { n: 50, m: 5e4, t: 'Nectar ancien' }, { n: 100, m: 5e6, t: 'Bénédiction royale' }, { n: 150, m: 5e8, t: 'Chant des étoiles' },
+];
+const U = [];
+P.forEach(p => TIERS.forEach((t, j) => U.push({
+  id: p.id + j, name: t.t, sub: p.name, desc: `Production des ${p.pl} ×2`, cost: p.cost * t.m,
+  unlock: () => own(p.id) >= t.n,
+})));
+const CLK = [['Gants en cuir', 100], ['Enfumoir', 500], ['Lève-cadre', 1e4], ['Combinaison légère', 1e6]].map(([n, c], i) => (
+  { id: 'k' + i, name: n, sub: 'Récolte manuelle', desc: 'Miel par clic ×2', cost: c, unlock: () => S.clicks >= 15 && S.run >= c * .3 }));
+const CP = [['Toucher de miel', 1e5], ['Main royale', 1e7], ['Doigts dorés', 1e9], ['Paume solaire', 1e11], ['Caresse cosmique', 1e13]].map(([n, c], i) => (
+  { id: 'q' + i, name: n, sub: 'Récolte manuelle', desc: 'Chaque clic rapporte +1 % de la production par seconde', cost: c, unlock: () => S.clicks >= 50 && S.run >= c * .3 }));
+const GL = [['Fleurs sauvages', 5e4, 1.1], ['Ruches peintes', 5e6, 1.15], ['Pluie de pollen', 5e8, 1.2], ['Danse des abeilles', 5e10, 1.25], ['Été sans fin', 5e12, 1.3], ['Chant de la ruche', 5e14, 1.5]].map(([n, c, v], i) => (
+  { id: 'g' + i, name: n, sub: 'Toute la colonie', desc: `Production totale +${Math.round((v - 1) * 100)} %`, cost: c, val: v, unlock: () => S.run >= c * .3 }));
+const FL = [['Parfum attirant', 7.77e5, 'Fleurs dorées 40 % plus fréquentes', 1], ['Pétales persistants', 7.77e7, 'Fleurs dorées deux fois plus longtemps à l’écran', 3], ['Nectar doré', 7.77e9, 'Effets des fleurs dorées +50 % de durée', 7]].map(([n, c, d, f], i) => (
+  { id: 'f' + i, name: n, sub: 'Fleurs dorées', desc: d, cost: c, unlock: () => S.flowers >= f && S.run >= c * .2 }));
+U.push(...CLK, ...CP, ...GL, ...FL);
+const UID = Object.fromEntries(U.map(u => [u.id, u]));
+
+const R = [
+  { id: 'r_click', name: 'Dard d’or', desc: 'Miel par clic ×3', cost: 2 },
+  { id: 'r_start', name: 'Essaim de départ', desc: 'Chaque nouvelle colonie commence avec 10 ouvrières et 5 butineuses', cost: 3 },
+  { id: 'r_mem', name: 'Mémoire de la ruche', desc: 'Production hors ligne à 100 % pendant 24 h (au lieu de 50 % pendant 8 h)', cost: 5 },
+  { id: 'r_cheap', name: 'Cire éternelle', desc: 'Colonie 10 % moins chère', cost: 8 },
+  { id: 'r_flower', name: 'Pollen magnétique', desc: 'Fleurs dorées 30 % plus fréquentes, effets 30 % plus longs', cost: 12 },
+  { id: 'r_auto', name: 'Butinage automatique', desc: 'Deux récoltes manuelles automatiques par seconde', cost: 20 },
+  { id: 'r_up', name: 'Héritage des reines', desc: 'Améliorations 25 % moins chères', cost: 40 },
+];
+
+const A = [];
+[[1, 'Première goutte'], [1e3, 'Petit pot'], [1e5, 'Tartine généreuse'], [1e7, 'Marchand de miel'], [1e9, 'Fleuve doré'], [1e11, 'Océan de miel'], [1e13, 'Planète sucrée'], [1e15, 'Galaxie ambrée'], [1e18, 'Miel infini']]
+  .forEach(([v, n], i) => A.push({ id: 'h' + i, name: n, desc: `Récolter ${fmt(v)} gouttes au total`, c: () => S.total >= v }));
+[[10, 'Ça bourdonne'], [1e3, 'Ruche active'], [1e5, 'Usine à nectar'], [1e7, 'Torrent sucré'], [1e9, 'Nectar cosmique']]
+  .forEach(([v, n], i) => A.push({ id: 's' + i, name: n, desc: `Produire ${fmt(v)} gouttes par seconde`, c: () => pps(false) >= v }));
+[[1, 'Premier contact'], [100, 'Main collante'], [1000, 'Infatigable'], [5000, 'Tendinite sucrée']]
+  .forEach(([v, n], i) => A.push({ id: 'c' + i, name: n, desc: `Cliquer ${fmt(v)} fois sur le rayon`, c: () => S.clicks >= v }));
+P.forEach(p => A.push({ id: 'o' + p.id, name: p.a, desc: `Posséder : ${p.name}`, c: () => own(p.id) >= 1 }));
+[[50, 'Petit rucher'], [200, 'Grand rucher'], [500, 'Empire apicole'], [1000, 'Royaume des abeilles']]
+  .forEach(([v, n], i) => A.push({ id: 'b' + i, name: n, desc: `Posséder ${v} éléments de colonie`, c: () => totalOwned() >= v }));
+[[1, 'Main chanceuse'], [10, 'Bouquet doré'], [50, 'Jardin des merveilles']]
+  .forEach(([v, n], i) => A.push({ id: 'f' + i, name: n, desc: `Attraper ${v} fleur${v > 1 ? 's' : ''} dorée${v > 1 ? 's' : ''}`, c: () => S.flowers >= v }));
+[[1, 'Premier essaimage'], [5, 'Lignée royale'], [20, 'Dynastie éternelle']]
+  .forEach(([v, n], i) => A.push({ id: 'e' + i, name: n, desc: `Essaimer ${v} fois`, c: () => S.prestiges >= v }));
+
+/* ---------- État ---------- */
+const KEY = 'ruche-infinie-v1';
+const DEF = () => ({ v: 1, honey: 10, run: 10, total: 10, clicks: 0, clickEarned: 0, owned: { ouv: 1 }, up: [], ach: [], jelly: 0, jellyTotal: 0, royal: [], prestiges: 0, flowers: 0, buffs: { prod: 0, click: 0 }, flowerT: 40, time: 0, runTime: 0, started: Date.now(), saved: Date.now(), buy: 1 });
+let S = DEF(), up = new Set(), roy = new Set(), ach = new Set();
+function sync() { up = new Set(S.up); roy = new Set(S.royal); ach = new Set(S.ach); }
+function hydrate(d) {
+  const base = DEF();
+  const s = Object.assign(base, d && typeof d === 'object' ? d : {});
+  for (const k of ['honey', 'run', 'total', 'clicks', 'clickEarned', 'jelly', 'jellyTotal', 'prestiges', 'flowers', 'flowerT', 'time', 'runTime']) if (typeof s[k] !== 'number' || !isFinite(s[k])) s[k] = base[k];
+  s.owned = Object.assign({}, s.owned);
+  for (const k of ['up', 'ach', 'royal']) if (!Array.isArray(s[k])) s[k] = [];
+  s.buffs = Object.assign({ prod: 0, click: 0 }, s.buffs);
+  if (![1, 10, 100, 'max'].includes(s.buy)) s.buy = 1;
+  return s;
+}
+function save() {
+  S.saved = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); $('#saved').textContent = 'Dernière sauvegarde à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.'; } catch (e) { $('#saved').textContent = 'La sauvegarde locale est indisponible dans ce navigateur : utilisez l’export.'; }
+}
+
+/* ---------- Calculs ---------- */
+const own = id => S.owned[id] || 0;
+const totalOwned = () => P.reduce((s, p) => s + own(p.id), 0);
+function prodMult(id) { let m = 1; for (let j = 0; j < TIERS.length; j++) if (up.has(id + j)) m *= 2; return m; }
+function gMult(b = true) {
+  let m = (1 + .05 * S.jellyTotal) * (1 + .01 * S.ach.length);
+  for (const g of GL) if (up.has(g.id)) m *= g.val;
+  if (b && S.buffs.prod > 0) m *= 7;
+  return m;
+}
+const unitPps = p => p.pps * prodMult(p.id);
+function pps(b = true) { let s = 0; for (const p of P) s += own(p.id) * unitPps(p); return s * gMult(b); }
+function clickVal() {
+  let m = 1; for (const c of CLK) if (up.has(c.id)) m *= 2;
+  if (roy.has('r_click')) m *= 3;
+  let q = 0; for (const c of CP) if (up.has(c.id)) q += .01;
+  let v = m + pps() * q;
+  if (S.buffs.click > 0) v *= 77;
+  return v;
+}
+const costM = () => roy.has('r_cheap') ? .9 : 1;
+function costP(p, k) { const b = p.cost * costM() * 1.15 ** own(p.id); return b * (1.15 ** k - 1) / .15; }
+function maxAff(p) { const b = p.cost * costM() * 1.15 ** own(p.id); return Math.max(0, Math.floor(Math.log(S.honey * .15 / b + 1) / Math.log(1.15))); }
+const costU = u => u.cost * (roy.has('r_up') ? .75 : 1);
+const jellyPot = () => Math.floor(Math.sqrt(S.total / 1e8));
+const jellyGain = () => Math.max(0, jellyPot() - S.jellyTotal);
+const flowerFreq = () => (up.has('f0') ? .6 : 1) * (roy.has('r_flower') ? .7 : 1);
+const flowerStay = () => 13 * (up.has('f1') ? 2 : 1);
+const buffLen = () => (up.has('f2') ? 1.5 : 1) * (roy.has('r_flower') ? 1.3 : 1);
+function earn(x) { S.honey += x; S.run += x; S.total += x; }
+
+/* ---------- Rayon et abeilles ---------- */
+const cellsG = $('#cells'), beesG = $('#bees'), comb = $('#comb');
+const cellEls = [];
+{
+  const r = 21, w = Math.sqrt(3) * r, pts = [];
+  for (let row = 0; row <= 15; row++) {
+    const y = 64 + row * 1.5 * r;
+    for (let col = -8; col <= 8; col++) {
+      const x = 200 + col * w + (row % 2 ? w / 2 : 0);
+      if (((x - 200) / 150) ** 2 + ((y - 196) / 168) ** 2 <= 1 || (row === 0 && Math.abs(x - 200) < 130)) pts.push([x, y]);
+    }
+  }
+  pts.sort((a, b) => b[1] - a[1] || Math.abs(a[0] - 200) - Math.abs(b[0] - 200));
+  const hex = (x, y, s) => 'M' + [0, 1, 2, 3, 4, 5].map(k => { const t = Math.PI / 180 * (60 * k - 90); return (x + s * Math.cos(t)).toFixed(1) + ' ' + (y + s * Math.sin(t)).toFixed(1); }).join('L') + 'Z';
+  for (const [x, y] of pts) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    el.setAttribute('d', hex(x, y, r - 1.5)); el.setAttribute('class', 'c');
+    cellsG.appendChild(el); cellEls.push(el);
+  }
+}
+let lastFill = -1;
+function setFill(p) {
+  const n = cellEls.length, f = Math.floor(p * n + 1e-9);
+  if (f === lastFill) return;
+  lastFill = f;
+  cellEls.forEach((el, i) => el.setAttribute('class', i < f ? 'c f' : i === f ? 'c p' : 'c'));
+}
+const bees = [];
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function syncBees() {
+  const want = Math.min(26, Math.max(1, Math.ceil(Math.sqrt(totalOwned()) * 2.2)));
+  while (bees.length < want) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    el.setAttribute('href', '#bee');
+    beesG.appendChild(el);
+    bees.push({ el, rx: 110 + rnd() * 80, ry: 80 + rnd() * 95, sp: (.25 + rnd() * .5) * (rnd() < .5 ? -1 : 1), ph: rnd() * 6.3, wb: 4 + rnd() * 10, sc: .8 + rnd() * .4 });
+  }
+  while (bees.length > want) bees.pop().el.remove();
+}
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function flyBees(t) {
+  t = still.matches ? 0 : t / 1000;
+  for (const b of bees) {
+    const a = t * b.sp + b.ph;
+    const x = 200 + b.rx * Math.cos(a), y = 205 + b.ry * Math.sin(a) + Math.sin(t * 3 + b.ph) * b.wb;
+    const dx = -b.rx * Math.sin(a) * b.sp, dy = b.ry * Math.cos(a) * b.sp;
+    const flip = dx < 0 ? -1 : 1;
+    const ang = Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI * .5;
+    b.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(b.sc * flip).toFixed(2)} ${b.sc.toFixed(2)}) rotate(${(ang * flip).toFixed(1)})`);
+  }
+  requestAnimationFrame(flyBees);
+}
+
+/* ---------- Interface ---------- */
+const field = $('#field');
+function floatText(txt, x, y) {
+  if (field.querySelectorAll('.float').length > 14) return;
+  const s = document.createElement('span');
+  s.className = 'float'; s.textContent = txt;
+  s.style.left = x + 'px'; s.style.top = y + 'px';
+  field.appendChild(s);
+  setTimeout(() => s.remove(), 1000);
+}
+function toast(msg, cls = '') {
+  const box = $('#toasts');
+  while (box.children.length > 3) box.firstChild.remove();
+  const d = document.createElement('div');
+  d.className = 'toast ' + cls; d.textContent = msg;
+  box.appendChild(d);
+  setTimeout(() => d.remove(), 4800);
+}
+
+$('#hive').addEventListener('click', e => {
+  const v = clickVal();
+  earn(v); S.clicks++; S.clickEarned += v;
+  const r = field.getBoundingClientRect();
+  const kb = e.detail === 0;
+  floatText('+' + fmt(v, 1), kb ? r.width / 2 : e.clientX - r.left, kb ? r.height / 2 : e.clientY - r.top);
+  comb.classList.remove('pop'); void comb.getBoundingClientRect(); comb.classList.add('pop');
+  render();
+});
+
+/* Fleur dorée */
+let flowerEl = null, flowerLeft = 0;
+const FLOWER_SVG = '<svg viewBox="-50 -50 100 100" aria-hidden="true">' +
+  [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="0" cy="-25" rx="13" ry="22" transform="rotate(${a})" fill="#ffe066" stroke="#c98500" stroke-width="3"/>`).join('') +
+  '<circle r="17" fill="#f08c00" stroke="#8a4b00" stroke-width="3"/><circle cx="-5" cy="-6" r="5" fill="#ffd27a"/></svg>';
+function showFlower() {
+  flowerLeft = flowerStay();
+  const b = document.createElement('button');
+  b.className = 'flower'; b.innerHTML = FLOWER_SVG; b.setAttribute('aria-label', 'Fleur dorée : cliquez vite !');
+  b.style.left = (14 + Math.random() * 72) + '%'; b.style.top = (18 + Math.random() * 56) + '%';
+  b.addEventListener('click', e => { e.stopPropagation(); catchFlower(b); });
+  field.appendChild(b); flowerEl = b;
+}
+function hideFlower() {
+  if (flowerEl) flowerEl.remove();
+  flowerEl = null; flowerLeft = 0;
+  S.flowerT = (70 + Math.random() * 110) * flowerFreq();
+}
+function catchFlower(b) {
+  const r = field.getBoundingClientRect(), br = b.getBoundingClientRect();
+  const x = br.left - r.left + br.width / 2, y = br.top - r.top + br.height / 2;
+  S.flowers++;
+  const roll = Math.random();
+  if (roll < .45) {
+    const g = Math.min(S.honey * .15, pps(false) * 900) + 13;
+    earn(g); toast(`Nectar chanceux : +${fmt(g)} gouttes`); floatText('+' + fmt(g), x, y);
+  } else if (roll < .87) {
+    S.buffs.prod = 77 * buffLen(); toast(`Frénésie : production ×7 pendant ${Math.round(S.buffs.prod)} s`); floatText('×7', x, y);
+  } else {
+    S.buffs.click = 13 * buffLen(); toast(`Ruée sucrée : clics ×77 pendant ${Math.round(S.buffs.click)} s`); floatText('Clics ×77', x, y);
+  }
+  hideFlower(); checkAch(); render();
+}
+
+/* Onglets */
+let tab = 'col';
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  tab = b.dataset.t;
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('[role=tabpanel]').forEach(p => p.hidden = p.id !== 'p-' + tab);
+  render(true);
+}));
+document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => {
+  S.buy = b.dataset.b === 'max' ? 'max' : +b.dataset.b; render(true);
+}));
+
+/* Colonie */
+const prodBox = $('#prod');
+const rows = P.map(p => {
+  const d = document.createElement('div');
+  d.className = 'row';
+  d.innerHTML = '<div class="hex"></div><div><span class="nm"></span><span class="sub"></span></div><button class="buy"><span></span><small></small></button>';
+  prodBox.appendChild(d);
+  const btn = d.querySelector('.buy');
+  btn.addEventListener('click', () => {
+    const k = S.buy === 'max' ? Math.max(1, maxAff(p)) : S.buy, c = costP(p, k);
+    if (S.honey < c) return;
+    S.honey -= c; S.owned[p.id] = own(p.id) + k;
+    syncBees(); checkAch(); render(true);
+  });
+  return { p, d, hex: d.querySelector('.hex'), nm: d.querySelector('.nm'), sub: d.querySelector('.sub'), btn, bq: btn.querySelector('span'), bc: btn.querySelector('small') };
+});
+const known = p => own(p.id) > 0 || S.total >= p.cost * .5;
+function renderProd() {
+  const tp = pps(false);
+  let shownMyst = false;
+  for (const r of rows) {
+    const p = r.p, k = known(p);
+    if (!k && shownMyst) { r.d.hidden = true; continue; }
+    r.d.hidden = false;
+    if (!k) shownMyst = true;
+    r.d.classList.toggle('myst', !k);
+    const o = own(p.id);
+    r.hex.textContent = o; r.hex.classList.toggle('s', o >= 1000);
+    r.nm.textContent = k ? p.name : '???';
+    const each = unitPps(p) * gMult(false);
+    r.sub.textContent = !k ? 'Encore inconnue. Récoltez davantage pour la découvrir.' : o ? `+${fmt(each, 1)}/s chacune · ${pct(tp ? o * each / tp : 0)} de la production` : `${p.desc} +${fmt(each, 1)}/s`;
+    const n = S.buy === 'max' ? Math.max(1, maxAff(p)) : S.buy, c = costP(p, n);
+    r.bq.textContent = 'Acheter ×' + n;
+    r.bc.textContent = fmt(c) + ' gouttes';
+    r.btn.disabled = !k || S.honey < c;
+  }
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.b) === String(S.buy)));
+}
+
+/* Améliorations */
+let upKey = '';
+const avail = () => U.filter(u => !up.has(u.id) && u.unlock()).sort((a, b) => a.cost - b.cost);
+$('#ups').addEventListener('click', e => {
+  const b = e.target.closest('.up'); if (!b) return;
+  const u = UID[b.dataset.id];
+  if (!u || up.has(u.id) || S.honey < costU(u)) return;
+  S.honey -= costU(u); S.up.push(u.id); up.add(u.id);
+  if (u.id === 'f0' && !flowerEl) S.flowerT = Math.min(S.flowerT, 60 * flowerFreq());
+  toast('Amélioration : ' + u.name);
+  render(true);
+});
+function renderUps(list) {
+  const key = list.map(u => u.id).join();
+  if (key !== upKey) {
+    upKey = key;
+    $('#ups').innerHTML = list.map(u => `<button class="up" data-id="${u.id}"><span class="un">${u.name}</span><span class="uf">${u.sub}</span><span class="ud">${u.desc}</span><span class="uc">${fmt(costU(u))} gouttes</span></button>`).join('');
+    $('#upsEmpty').hidden = list.length > 0;
+    $('#upn').textContent = S.up.length;
+    $('#upo').innerHTML = S.up.map(id => UID[id] ? `<span>${UID[id].name} · ${UID[id].sub}</span>` : '').join('');
+  }
+  $('#ups').querySelectorAll('.up').forEach(b => { b.disabled = S.honey < costU(UID[b.dataset.id]); });
+}
+
+/* Essaimage */
+let confirmP = 0;
+$('#prestige').addEventListener('click', () => {
+  const g = jellyGain(); if (g < 1) return;
+  if (Date.now() - confirmP > 5000) { confirmP = Date.now(); render(true); return; }
+  confirmP = 0;
+  S.jelly += g; S.jellyTotal += g; S.prestiges++;
+  S.honey = 0; S.run = 0; S.runTime = 0; S.owned = { ouv: 1 }; S.up = []; S.buffs = { prod: 0, click: 0 };
+  if (roy.has('r_start')) S.owned = { ouv: 10, but: 5 };
+  sync(); hideFlower(); syncBees(); upKey = ''; lastFill = -1;
+  checkAch(); save();
+  toast(`Nouvelle colonie fondée : +${g} gelée royale`, 'l');
+  render(true);
+});
+$('#roy').addEventListener('click', e => {
+  const b = e.target.closest('.up'); if (!b) return;
+  const r = R.find(x => x.id === b.dataset.id);
+  if (!r || roy.has(r.id) || S.jelly < r.cost) return;
+  S.jelly -= r.cost; S.royal.push(r.id); roy.add(r.id);
+  toast('Trésor royal : ' + r.name, 'l'); render(true);
+});
+$('#roy').innerHTML = R.map(r => `<button class="up r" data-id="${r.id}"><span class="un">${r.name}</span><span class="ud">${r.desc}</span><span class="uc"></span></button>`).join('');
+function renderEss() {
+  const g = jellyGain();
+  $('#jNow').textContent = fmt(S.jelly);
+  $('#jBonus').textContent = '+' + fmt(S.jellyTotal * 5) + ' %';
+  $('#jGain').textContent = '+' + fmt(g);
+  const need = (S.jellyTotal + g + 1) ** 2 * 1e8;
+  $('#jNext').textContent = `Gelée suivante à ${fmt(need)} gouttes récoltées au total (actuellement ${fmt(S.total)}).`;
+  const btn = $('#prestige');
+  btn.disabled = g < 1;
+  btn.textContent = g < 1 ? 'Essaimer (il faut au moins 1 gelée)' : Date.now() - confirmP < 5000 ? `Confirmer : tout recommencer avec +${fmt(g)} gelée` : `Essaimer pour +${fmt(g)} gelée royale`;
+  $('#roy').querySelectorAll('.up').forEach(b => {
+    const r = R.find(x => x.id === b.dataset.id), o = roy.has(r.id);
+    b.classList.toggle('own', o);
+    b.disabled = o || S.jelly < r.cost;
+    b.querySelector('.uc').textContent = o ? 'Acquis' : `${r.cost} gelée${r.cost > 1 ? 's' : ''}`;
+  });
+}
+
+/* Succès */
+$('#ach').innerHTML = A.map(a => `<div data-id="${a.id}"><b>${a.name}</b><span>${a.desc}</span></div>`).join('');
+const achEls = [...$('#ach').children];
+function checkAch() {
+  for (const a of A) if (!ach.has(a.id) && a.c()) { ach.add(a.id); S.ach.push(a.id); toast('Succès : ' + a.name); }
+}
+function renderAch() {
+  achEls.forEach(el => el.classList.toggle('no', !ach.has(el.dataset.id)));
+  $('#achH').textContent = `Succès · ${S.ach.length} sur ${A.length}`;
+}
+
+/* Statistiques */
+function renderStats() {
+  const rows = [
+    ['Miel en réserve', fmt(S.honey)], ['Récolté dans cette colonie', fmt(S.run)], ['Récolté depuis le début', fmt(S.total)],
+    ['Production par seconde', fmt(pps(), 1)], ['Miel par clic', fmt(clickVal(), 1)], ['Clics sur le rayon', fmt(S.clicks)],
+    ['Miel récolté à la main', fmt(S.clickEarned)], ['Éléments de colonie', fmt(totalOwned())], ['Améliorations achetées', `${S.up.length} sur ${U.length}`],
+    ['Fleurs dorées attrapées', fmt(S.flowers)], ['Essaimages', fmt(S.prestiges)], ['Gelée royale obtenue', fmt(S.jellyTotal)],
+    ['Multiplicateur global', '×' + gMult().toFixed(2).replace('.', ',')], ['Durée de cette colonie', fmtT(S.runTime)], ['Temps de jeu total', fmtT(S.time)],
+  ];
+  $('#stats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
+
+/* Options */
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+$('#bSave').addEventListener('click', () => { save(); $('#ioMsg').textContent = 'Partie sauvegardée.'; });
+$('#bExport').addEventListener('click', async () => {
+  const t = $('#io'); t.value = enc(S); t.select();
+  try { await navigator.clipboard.writeText(t.value); $('#ioMsg').textContent = 'Code copié dans le presse-papiers.'; }
+  catch (e) { $('#ioMsg').textContent = 'Code affiché ci-dessus : sélectionnez-le et copiez-le.'; }
+});
+$('#bImport').addEventListener('click', () => {
+  try {
+    const d = dec($('#io').value);
+    if (typeof d.honey !== 'number') throw 0;
+    S = hydrate(d); S.saved = Date.now(); sync(); upKey = ''; lastFill = -1; hideFlower(); syncBees(); save(); render(true);
+    $('#ioMsg').textContent = 'Partie importée.';
+  } catch (e) { $('#ioMsg').textContent = 'Ce code de sauvegarde n’est pas valide.'; }
+});
+let confirmR = 0;
+$('#bReset').addEventListener('click', () => {
+  const b = $('#bReset');
+  if (Date.now() - confirmR > 5000) { confirmR = Date.now(); b.textContent = 'Cliquez encore pour tout effacer'; setTimeout(() => { b.textContent = 'Réinitialiser la partie'; }, 5000); return; }
+  confirmR = 0; b.textContent = 'Réinitialiser la partie';
+  S = DEF(); sync(); upKey = ''; lastFill = -1; hideFlower(); syncBees(); save(); render(true);
+  toast('Nouvelle partie commencée');
+});
+
+/* Rendu principal */
+let slow = 0;
+function render(force) {
+  const p = pps();
+  $('#honey').textContent = fmt(S.honey);
+  $('#pps').textContent = fmt(p, 1);
+  document.title = `${fmt(S.honey)} gouttes · La Ruche Infinie`;
+
+  const list = avail();
+  const affU = list.filter(u => S.honey >= costU(u)).length;
+  const du = $('#dup'); du.hidden = !affU; du.textContent = affU;
+  $('#dess').hidden = !(jellyGain() >= 1 || R.some(r => !roy.has(r.id) && S.jelly >= r.cost));
+
+  // prochain achat : le moins cher parmi la colonie connue et les améliorations visibles
+  let best = null;
+  for (const pr of P) if (known(pr)) { const c = costP(pr, 1); if (!best || c < best.c) best = { c, n: pr.name }; }
+  for (const u of list) { const c = costU(u); if (!best || c < best.c) best = { c, n: u.name }; }
+  const fr = best ? Math.min(1, S.honey / best.c) : 1;
+  setFill(fr);
+  $('#meter').style.width = (fr * 100).toFixed(1) + '%';
+  $('#capt').textContent = best ? (fr >= 1 ? `Prêt à acheter : ${best.n}` : `Prochain achat : ${best.n}`) : 'Tout est acheté !';
+  $('#capp').textContent = pct(fr);
+
+  const bf = [];
+  if (S.buffs.prod > 0) bf.push(`<span class="chip">Frénésie ×7 · ${Math.ceil(S.buffs.prod)} s</span>`);
+  if (S.buffs.click > 0) bf.push(`<span class="chip">Clics ×77 · ${Math.ceil(S.buffs.click)} s</span>`);
+  if (S.jellyTotal) bf.push(`<span class="chip l">Gelée royale +${fmt(S.jellyTotal * 5)} %</span>`);
+  const bh = bf.join('');
+  if ($('#buffs').innerHTML !== bh) $('#buffs').innerHTML = bh;
+
+  if (tab === 'col') renderProd();
+  if (tab === 'up') renderUps(list);
+  else if (force) upKey = '';
+  if (force || ++slow % 5 === 0) {
+    if (tab === 'ess') renderEss();
+    if (tab === 'ach') renderAch();
+    if (tab === 'sta') renderStats();
+  }
+}
+
+/* Boucle */
+let last = performance.now(), achTick = 0, saveTick = 0;
+function offline(sec) {
+  const mem = roy.has('r_mem'), t = Math.min(sec, mem ? 86400 : 28800), g = pps(false) * t * (mem ? 1 : .5);
+  if (g > 0) { earn(g); toast(`Pendant votre absence (${fmtT(sec)}), la ruche a produit ${fmt(g)} gouttes.`); }
+}
+function tick() {
+  const now = performance.now();
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 30) { offline(dt); dt = .1; }
+  if (dt < 0) dt = 0;
+  earn(pps() * dt);
+  if (roy.has('r_auto')) { const v = clickVal() * 2 * dt; earn(v); S.clickEarned += v; }
+  S.buffs.prod = Math.max(0, S.buffs.prod - dt);
+  S.buffs.click = Math.max(0, S.buffs.click - dt);
+  if (flowerEl) { flowerLeft -= dt; if (flowerLeft <= 0) hideFlower(); }
+  else { S.flowerT -= dt; if (S.flowerT <= 0) showFlower(); }
+  S.time += dt; S.runTime += dt;
+  if ((achTick += dt) > .5) { achTick = 0; checkAch(); }
+  if ((saveTick += dt) > 10) { saveTick = 0; save(); }
+  render();
+}
+
+function start(data) {
+  let d = data && typeof data.honey === 'number' ? data : null;
+  if (!d) { try { const raw = localStorage.getItem(KEY); if (raw) d = JSON.parse(raw); } catch (e) { d = null; } }
+  S = hydrate(d); sync();
+  if (d) { const away = (Date.now() - (S.saved || Date.now())) / 1000; if (away > 30) offline(away); }
+  S.buffs = { prod: 0, click: 0 };
+  syncBees(); checkAch(); render(true);
+  window.claude?.hot?.snapshot?.(() => S);
+  last = performance.now();
+  setInterval(tick, 100);
+  requestAnimationFrame(flyBees);
+}
+addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', save);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
