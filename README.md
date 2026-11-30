@@ -18,7 +18,7 @@ Le jeu est conçu pour durer des jours, avec plusieurs boucles de prestige. Sur 
   - nourrices : convertissent le nectar des succès en production ;
   - améliorations des fleurs dorées.
 - **Succès et nectar** : 240 succès, chacun donne 4 % de nectar. Les 8 améliorations « Nourrices » multiplient la production selon le nectar.
-- **Fleurs dorées** : nectar chanceux, frénésie (×7), floraison (+10 % par bâtiment d'un type), ruée sucrée (clics ×777), cascade de nectar, tempête de fleurs, cristal de miel. Les effets se cumulent.
+- **Fleurs dorées** : nectar chanceux, frénésie (×7), floraison (+10 % par bâtiment d'un type), ruée sucrée (clics ×777), méga frénésie (production ×777 pendant 15 s, rare), cascade de nectar, tempête de fleurs, cristal de miel. Les effets se cumulent.
 - **Cristaux de miel** (dès 1 milliard récolté) : un toutes les 3 h, même hors ligne. Ils servent à monter les bâtiments de niveau (+1 % par niveau).
 - **Jardin** (Champ de lavande niveau 1) : 11 plantes à découvrir par croisement de plantes voisines, chacune avec son effet (production, clics, fleurs dorées, prix), et une mauvaise herbe à arracher. Le jardin s'agrandit avec le niveau du Champ de lavande.
 - **Essaimage** (prestige) : gelée royale = racine cubique du miel total / 1 milliard. Chaque gelée donne +1 % de production à vie. Il y a 20 trésors royaux en arbre (clics, départ rapide, hors ligne, réductions, jardin, cristaux, abeille gardienne…).
@@ -36,6 +36,6 @@ Un onglet « Admin » caché s'affiche si l'on touche ou clique 7 fois de suite 
 - achat automatique des bâtiments : l'automate simule l'achat de chaque bâtiment pour mesurer le vrai gain de production (bonus de Mille antennes et des alliances compris), vise celui qui a le meilleur score (temps pour réunir le prix + temps de remboursement), et achète au passage tout bâtiment qui coûte moins de 1 % de cet objectif, pour qu'aucun ne soit laissé de côté ;
 - capture automatique des fleurs dorées ;
 - accélération du temps (×1, ×10, ×100, ×1000) ;
-- raccourcis : +1 h de production, faire apparaître une fleur dorée, +10 cristaux, +100 gelées royales.
+- raccourcis : +1 h de production, faire apparaître une fleur dorée, déclencher une méga frénésie, +10 cristaux, +100 gelées royales.
 
 Une partie où ces outils ont servi est marquée « Partie de test » dans les statistiques. Le jeu tourne entièrement dans le navigateur : ce mode est caché, pas protégé, et quelqu'un qui lit le code peut le trouver.

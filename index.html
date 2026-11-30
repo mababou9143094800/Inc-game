@@ -374,6 +374,7 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,Menlo,monospace;b
         <button class="btn sm" id="aStop">Tout arrêter</button>
         <button class="btn sm" id="aHour">+1 h de production</button>
         <button class="btn sm" id="aFlower">Faire apparaître une fleur dorée</button>
+        <button class="btn sm" id="aMega">Déclencher une méga frénésie</button>
         <button class="btn sm" id="aCrys">+10 cristaux</button>
         <button class="btn sm" id="aJelly">+100 gelées royales</button>
       </div>
@@ -590,6 +591,7 @@ P.forEach(p => BT.forEach((v, j) => ac('Colonie', 'o' + p.id + j, j ? `${p.a} ${
 [[1, 'Main chanceuse'], [7, 'Bouquet doré'], [27, 'Jardin des merveilles'], [77, 'Chasseur de fleurs'], [777, 'Fleuriste légendaire'], [7777, 'Pollinisateur divin']]
   .forEach(([v, n], i) => ac('Fleurs', 'f' + i, n, `Attraper ${fmt(v)} ${plur(v, 'fleur dorée', 'fleurs dorées')}`, () => S.flowers >= v));
 ac('Fleurs', 'fc0', 'Double floraison', 'Avoir deux effets de fleur dorée en même temps', () => S.buffs.length >= 2);
+ac('Fleurs', 'fm0', 'Pluie d’or', 'Déclencher une méga frénésie', () => S.megas >= 1);
 ac('Fleurs', 'fc1', 'Triple floraison', 'Avoir trois effets de fleur dorée en même temps', () => S.buffs.length >= 3);
 [[1, 'Premier essaimage'], [5, 'Lignée royale'], [20, 'Dynastie'], [50, 'Éternel retour']]
   .forEach(([v, n], i) => ac('Essaimage', 'p' + i, n, `Essaimer ${v} fois`, () => S.prestiges >= v));
@@ -616,7 +618,7 @@ const KEY = 'ruche-infinie-v2';
 const DEF = () => ({
   v: 2, honey: 0, run: 0, total: 0, clicks: 0, clicksRun: 0, hand: 0, owned: {}, lvl: {}, up: [], ach: [], jelly: 0, jellyTotal: 0, royal: [],
   prestiges: 0, flowers: 0, buffs: [], flowerT: 90, time: 0, runTime: 0, started: Date.now(), saved: Date.now(), buy: 1, sell: false, sci: false,
-  crystals: 0, crystalT: 0, crystalsTotal: 0, plots: Array(36).fill(null), seeds: ['trefle'], seed: 'trefle', harvested: 0, sold: 0, cheated: false,
+  crystals: 0, crystalT: 0, crystalsTotal: 0, plots: Array(36).fill(null), seeds: ['trefle'], seed: 'trefle', harvested: 0, sold: 0, cheated: false, megas: 0,
 });
 let S = DEF(), up = new Set(), roy = new Set(), ach = new Set();
 const AD = { on: false, click: false, rate: 20, up: false, bld: false, fl: false, speed: 1, acc: 0, nB: 0, nU: 0, nC: 0, nCheap: 0, target: null };
@@ -815,7 +817,7 @@ function catchFlower(b) {
   S.flowers++;
   const d = fDur();
   const big = P.filter(p => own(p.id) >= 10);
-  const table = [['lucky', 42], ['frenzy', 42], ['flor', big.length ? 9 : 0], ['click', 5], ['chain', 2], ['storm', 1.2], ['crys', crysOn() ? .4 : 0]];
+  const table = [['lucky', 42], ['frenzy', 42], ['flor', big.length ? 9 : 0], ['click', 5], ['chain', 2], ['storm', 1.2], ['mega', 1], ['crys', crysOn() ? .4 : 0]];
   let r = Math.random() * table.reduce((s, t) => s + t[1], 0), pick = 'lucky';
   for (const [k, w] of table) { if ((r -= w) < 0) { pick = k; break; } }
   if (pick === 'lucky') {
@@ -834,12 +836,19 @@ function catchFlower(b) {
     while (v <= cap) { tot += v; v = v * 10 + 7; if (Math.random() > .9) break; }
     tot = Math.max(tot, 7);
     earn(tot); toast(`Cascade de nectar : +${fmt(tot)} gouttes`, 'g'); floatText('+' + fmt(tot), x, y);
+  } else if (pick === 'mega') {
+    megaFrenzy(d); floatText('×777', x, y);
   } else if (pick === 'storm') {
     addBuff('storm', 'Tempête de fleurs', 7 * d); stormNext = 0; toast('Tempête de fleurs : attrapez-en le plus possible !', 'g');
   } else {
     S.crystals++; S.crystalsTotal++; toast('Un cristal de miel tombe de la fleur !', 'g'); floatText('+1 cristal', x, y);
   }
   hideFlower(); checkAch(); render(true);
+}
+function megaFrenzy(d) {
+  S.megas++;
+  addBuff('mega', 'Méga frénésie ×777', 15 * d, 777);
+  toast(`Méga frénésie : production ×777 pendant ${Math.round(15 * d)} s !`, 'g');
 }
 function miniCatch(b) {
   const [x, y] = posOf(b);
@@ -1256,6 +1265,7 @@ $('#aAll').addEventListener('click', () => { AD.click = AD.up = AD.bld = AD.fl =
 $('#aStop').addEventListener('click', () => { AD.click = AD.up = AD.bld = AD.fl = false; AD.speed = 1; saveAD(); syncAdminUI(); render(true); });
 $('#aHour').addEventListener('click', () => { cheat(); calcPps(); const g = Math.max(ppsBase * 3600, 1000); earn(g); toast(`Admin : +${fmt(g)} gouttes`, 'l'); render(true); });
 $('#aFlower').addEventListener('click', () => { cheat(); if (!flowerEl) showFlower(); });
+$('#aMega').addEventListener('click', () => { cheat(); megaFrenzy(fDur()); checkAch(); render(true); });
 $('#aCrys').addEventListener('click', () => { cheat(); S.crystals += 10; S.crystalsTotal += 10; checkAch(); render(true); });
 $('#aJelly').addEventListener('click', () => { cheat(); S.jelly += 100; S.jellyTotal += 100; calcPps(); checkAch(); render(true); });
 $('#aOff').addEventListener('click', () => setAdmin(false));
