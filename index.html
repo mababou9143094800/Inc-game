@@ -127,14 +127,19 @@ h1 small{display:block;font:600 14px/1.3 Nunito,system-ui,sans-serif;letter-spac
 .buy:hover:not(:disabled){filter:brightness(1.06)}
 .buy:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--honeylo)}
 .buy:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed;box-shadow:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),1fr));gap:10px}
-.up{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:16px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:112px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
+.up{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:16px;padding:12px;cursor:pointer;display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:4px 12px;align-items:center}
+.up .ui{grid-row:1/3;width:56px;height:61px;display:block;filter:drop-shadow(0 2px 0 rgba(42,24,8,.18))}
+.up .un{grid-column:2;grid-row:1/3}
+.up .uf{grid-column:1/-1}
+.up .ud,.up .uc{grid-column:1/-1;align-self:start}
 .up:hover:not(:disabled){border-color:var(--honey)}
 .up:disabled{cursor:not-allowed;opacity:.62}
-.up .un{font:600 16px/1.2 Fredoka,system-ui,sans-serif}
+.up:disabled .ui{filter:grayscale(.55)}
+.up .un{font:600 17px/1.15 Fredoka,system-ui,sans-serif}
 .up .uf{font-size:13px;color:var(--muted)}
-.up .ud{font-size:14px;font-weight:700;flex:1}
-.up .uc{font-weight:800;font-size:15px;margin-top:6px;white-space:nowrap}
+.up .ud{font-size:14px;font-weight:700}
+.up .uc{font-weight:800;font-size:15px;margin-top:4px;white-space:nowrap;align-self:end}
 .up.r{background:var(--lavbg);border-color:transparent}
 .up.r .uc{color:var(--lav)}
 .up.own{opacity:1;cursor:default;border:2px solid var(--lav)}
@@ -144,7 +149,8 @@ h1 small{display:block;font:600 14px/1.3 Nunito,system-ui,sans-serif;letter-spac
 details{margin-top:14px}
 summary{cursor:pointer;font-weight:800;color:var(--muted);padding:6px 0}
 .owned{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.owned span{font-size:13px;background:var(--panel2);border-radius:999px;padding:3px 10px}
+.owned span{font-size:13px;background:var(--panel2);border-radius:999px;padding:3px 10px 3px 4px;display:inline-flex;align-items:center;gap:6px}
+.owned .ui{width:22px;height:24px}
 .jelly{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:6px 0 14px}
 .jelly div{background:var(--lavbg);border-radius:16px;padding:10px 12px}
 .jelly b{display:block;font:700 26px/1.1 Fredoka,system-ui,sans-serif;color:var(--lav);white-space:nowrap}
@@ -346,6 +352,7 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,Menlo,monospace;b
   </section>
 </main>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="spr"></defs></svg>
 
 <script>
 {
@@ -374,7 +381,54 @@ function fmtT(s) {
   return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(x).padStart(2, '0')} s` : `${x} s`;
 }
 const pct = v => (Math.round(v * 1000) / 10).toLocaleString('fr-FR') + ' %';
-const ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
+
+/* ================= Icônes des améliorations ================= */
+{
+  const hx = (x, y, r) => 'M' + [0, 1, 2, 3, 4, 5].map(k => { const t = Math.PI / 180 * (60 * k - 90); return (x + r * Math.cos(t)).toFixed(1) + ' ' + (y + r * Math.sin(t)).toFixed(1); }).join('L') + 'Z';
+  const st = (x, y, r) => 'M' + Array.from({ length: 10 }, (_, k) => { const t = Math.PI / 5 * k - Math.PI / 2, q = k % 2 ? r * .45 : r; return (x + q * Math.cos(t)).toFixed(1) + ' ' + (y + q * Math.sin(t)).toFixed(1); }).join('L') + 'Z';
+  const W = 'fill="#fff" fill-opacity=".6"', F = 'fill="currentColor"';
+  const L = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
+  const WL = 'fill="none" stroke="#fff" stroke-opacity=".6" stroke-linecap="round"';
+  const G = {
+    bee: `<ellipse cx="14" cy="11" rx="6.5" ry="5" ${L} stroke-width="2.5"/><ellipse cx="24" cy="11" rx="5.5" ry="4.5" ${L} stroke-width="2.5"/><path d="M6 25H2" ${L} stroke-width="2.5"/><ellipse cx="19" cy="25" rx="13" ry="9" ${F}/><path d="M14 17v16M20 16v18" ${WL} stroke-width="3"/><circle cx="28" cy="23" r="2" fill="#fff"/>`,
+    antenna: `<path d="M15 16Q11 7 5 6M25 16Q29 7 35 6" ${L} stroke-width="2.5"/><circle cx="5" cy="6" r="3" ${F}/><circle cx="35" cy="6" r="3" ${F}/><circle cx="20" cy="26" r="11" ${F}/><circle cx="16" cy="24" r="2.5" fill="#fff"/><circle cx="24" cy="24" r="2.5" fill="#fff"/><path d="M16 30q4 3 8 0" ${WL} stroke-width="2"/>`,
+    flower: [0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="20" cy="10.5" rx="5.5" ry="8.5" transform="rotate(${a} 20 20)" ${F}/>`).join('') + `<circle cx="20" cy="20" r="5.5" ${W}/>`,
+    frame: `<rect x="5" y="6" width="30" height="30" rx="2" ${L} stroke-width="3"/><rect x="2" y="3" width="36" height="5" rx="2" ${F}/><path d="${hx(14, 16, 4.2)}${hx(22, 16, 4.2)}${hx(18, 23, 4.2)}${hx(26, 23, 4.2)}${hx(14, 30, 4.2)}${hx(22, 30, 4.2)}" ${F}/>`,
+    hive: `<rect x="6" y="28" width="28" height="7" rx="3.5" ${F}/><rect x="8" y="20.5" width="24" height="6.5" rx="3.2" ${F}/><rect x="11" y="13" width="18" height="6.5" rx="3.2" ${F}/><rect x="15" y="6" width="10" height="6" rx="3" ${F}/><path d="M16 35v-3a4 4 0 0 1 8 0v3Z" ${W}/>`,
+    lav: `<path d="M20 37V13M13 37 10 17M27 37l3-20" ${L} stroke-width="2"/>` + [[20, 5], [17.5, 9], [22.5, 9], [17.5, 13.5], [22.5, 13.5], [9, 9], [11.5, 13], [8, 14], [31, 9], [28.5, 13], [32, 14]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="3.6" ${F}/>`).join(''),
+    hat: `<path d="M11 17Q11 5 20 5T29 17Z" ${F}/><ellipse cx="20" cy="18" rx="17" ry="4" ${F}/><path d="M7 22v9q13 7 26 0v-9" ${L} stroke-width="2" stroke-dasharray="2.5 2.5"/>`,
+    jar: `<rect x="12" y="4" width="16" height="6" rx="1.5" ${F}/><rect x="8" y="11" width="24" height="25" rx="7" ${F}/><rect x="12" y="18" width="16" height="10" rx="2" ${W}/>`,
+    tree: `<rect x="17.5" y="24" width="5" height="13" rx="1.5" ${F}/><circle cx="20" cy="15" r="10" ${F}/><circle cx="11" cy="21" r="6.5" ${F}/><circle cx="29" cy="21" r="6.5" ${F}/><circle cx="16" cy="13" r="2" ${W}/><circle cx="25" cy="18" r="2" ${W}/>`,
+    flask: `<path d="M15 3h10M17 3v11L8 31a3.5 3.5 0 0 0 3 5h18a3.5 3.5 0 0 0 3-5l-9-17V3" ${F} stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 29h18" ${WL} stroke-width="2.5"/><circle cx="18" cy="23" r="1.8" ${W}/><circle cx="23" cy="26" r="1.4" ${W}/>`,
+    crown: `<path d="M5 30 3 11l9 7 8-12 8 12 9-7-2 19Z" ${F}/><rect x="5" y="31.5" width="30" height="4.5" rx="1.5" ${F}/><circle cx="20" cy="22" r="2.6" ${W}/>`,
+    temple: `<path d="M3 14 20 4l17 10Z" ${F}/><rect x="5" y="15.5" width="30" height="3" ${F}/><rect x="8" y="20" width="5" height="11" ${F}/><rect x="17.5" y="20" width="5" height="11" ${F}/><rect x="27" y="20" width="5" height="11" ${F}/><rect x="4" y="32" width="32" height="4" rx="1" ${F}/>`,
+    fountain: `<path d="M20 3c-4 6-6 9-6 12a6 6 0 0 0 12 0c0-3-2-6-6-12Z" ${F}/><rect x="18" y="20" width="4" height="7" ${F}/><path d="M4 27h32l-5 9H9Z" ${F}/><path d="M17 12a3 3 0 0 0 2 4" ${WL} stroke-width="1.8"/>`,
+    portal: `<path d="M8 37V19a12 12 0 0 1 24 0v18" ${L} stroke-width="5"/><path d="${st(20, 24, 7)}" ${F}/>`,
+    hourglass: `<path d="M8 3h24M8 37h24" ${L} stroke-width="3"/><path d="M11 3c0 9 7 12 7 17s-7 8-7 17M29 3c0 9-7 12-7 17s7 8 7 17" ${L} stroke-width="2.5"/><path d="M14 11h12l-6 7ZM13 34q7-8 14 0Z" ${F}/>`,
+    atom: [0, 60, 120].map(a => `<ellipse cx="20" cy="20" rx="16.5" ry="6.5" transform="rotate(${a} 20 20)" ${L} stroke-width="2.3"/>`).join('') + `<circle cx="20" cy="20" r="4" ${F}/>`,
+    stars: `<path d="${st(15, 14, 10)}${st(29, 25, 7)}${st(12, 31, 4.5)}" ${F}/>`,
+    drop: `<path d="M20 3C13 14 8 20 8 26a12 12 0 0 0 24 0c0-6-5-12-12-23Z" ${F}/><path d="M14 26a6 6 0 0 0 5 6" ${WL} stroke-width="2.5"/>`,
+    planet: `<circle cx="20" cy="20" r="10.5" ${F}/><ellipse cx="20" cy="20" rx="18" ry="5.5" transform="rotate(-20 20 20)" ${L} stroke-width="2.5"/><circle cx="16" cy="16" r="2.5" ${W}/>`,
+    hand: `<path d="M13 5v25l6.5-5.5 4.5 10 5-2.2-4.5-9.8h8.5Z" ${F} stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 8 4 5M7 13H2M11 3 10 0" ${L} stroke-width="2.2"/>`,
+    nurse: `<path d="M20 3C13 14 8 20 8 26a12 12 0 0 0 24 0c0-6-5-12-12-23Z" ${F}/><path d="M20 33s-7-4.5-7-9a3.5 3.5 0 0 1 7-1 3.5 3.5 0 0 1 7 1c0 4.5-7 9-7 9Z" fill="#fff" fill-opacity=".8"/>`,
+    crystal: `<path d="${hx(20, 20, 17)}" ${F}/><path d="M20 3v34M5.3 11.5 34.7 28.5M34.7 11.5 5.3 28.5" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>`,
+  };
+  document.getElementById('spr').innerHTML = Object.entries(G).map(([k, v]) => `<symbol id="g-${k}" viewBox="0 0 40 40">${v}</symbol>`).join('');
+}
+const isDark = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 < 150; };
+function icon(o) {
+  const ink = o.ink || (isDark(o.fill) ? '#ffffff' : '#2a1808');
+  const g = o.g2 ? `<use href="#g-${o.g2}" x="5" y="25" width="22" height="22" style="color:${ink}"/><use href="#g-${o.g}" x="24" y="14" width="30" height="30" style="color:${ink}"/>`
+    : `<use href="#g-${o.g}" x="12" y="14" width="36" height="36" style="color:${ink}"/>`;
+  const b = o.b ? `<circle cx="47" cy="53" r="10" fill="#2a1808" stroke="#fff" stroke-width="1.5"/><text x="47" y="56.6" text-anchor="middle" font-size="${o.b.length > 2 ? 7.5 : 10}" font-weight="800" fill="#fff" font-family="Nunito,system-ui,sans-serif">${o.b}</text>` : '';
+  return `<svg class="ui" viewBox="0 0 60 66" aria-hidden="true"><path d="M30 2 57 17.5v31L30 64 3 48.5v-31Z" fill="${o.fill}" stroke="rgba(42,24,8,.3)" stroke-width="2"/><path d="M30 2 57 17.5v6L30 8 3 23.5v-6Z" fill="#fff" opacity=".3"/>${g}${b}</svg>`;
+}
+const TIERC = ['#c8843a', '#b9c2cc', '#f2c230', '#43b581', '#3f7fe0', '#d9365e', '#8e5bd6', '#2bbcb0', '#ff7f50', '#28245a', '#e8a317', '#ff5a1f', '#fff4d0'];
+const NRC = ['#e3d6ff', '#cdb8fc', '#b8a0f5', '#a489ec', '#8f72e1', '#7b5cd5', '#6747c5', '#5434b0'];
+const GLY = { ouv: 'bee', but: 'flower', cad: 'frame', ruc: 'hive', lav: 'lav', api: 'hat', mie: 'jar', ver: 'tree', lab: 'flask', rei: 'crown', tem: 'temple', fon: 'fountain', por: 'portal', tps: 'hourglass', qua: 'atom', con: 'stars', pri: 'drop', mon: 'planet' };
+const RGLY = { r_click: 'hand', r_start: 'bee', r_eff1: 'drop', r_flower: 'flower', r_mem: 'hourglass', r_cheap: 'frame', r_upc: 'crown', r_garden: 'lav', r_auto: 'antenna', r_start2: 'hive', r_crys: 'crystal', r_eff2: 'drop', r_flower2: 'flower', r_nectar: 'nurse', r_mem2: 'hourglass', r_cheap2: 'frame', r_upc2: 'crown', r_eff3: 'drop', r_guard: 'bee', r_eff4: 'drop' };
+const RBADGE = { r_eff1: 'I', r_eff2: 'II', r_eff3: 'III', r_eff4: 'IV', r_mem2: 'II', r_cheap2: 'II', r_upc2: 'II', r_flower2: 'II', r_start2: 'II' };
 const plur = (n, s, p) => n > 1 ? p : s;
 
 /* ================= Données ================= */
@@ -429,6 +483,17 @@ const FL = [['Parfum attirant', 7.77e6, 7, 'Fleurs dorées deux fois plus fréqu
   { id: 'f' + i, name: n, sub: 'Fleurs dorées', desc: d, cost: c, unlock: () => S.flowers >= f }));
 U.push(...SYN, ...CP, ...FV, ...NR, ...FL);
 const UID = Object.fromEntries(U.map(u => [u.id, u]));
+function iconFor(u) {
+  const id = u.id, m = /^([a-z]{3})(\d+)$/.exec(id);
+  if (m && GLY[m[1]]) { const j = +m[2]; return icon({ fill: TIERC[j], g: m[1] === 'ouv' ? (j < 3 ? 'bee' : 'antenna') : GLY[m[1]], b: ROM[j + 1] }); }
+  const i = +id.slice(1);
+  if (id[0] === 's') return icon({ fill: '#ffd96b', g: GLY[id.slice(1)], g2: 'bee' });
+  if (id[0] === 'q') return icon({ fill: TIERC[i + 1], g: 'hand', b: ROM[i + 1] });
+  if (id[0] === 'v') return icon({ fill: '#fff6dc', g: 'jar', ink: `hsl(${(22 + i * 11) % 40 + 14} ${72 + (i * 7) % 24}% ${26 + (i * 17) % 34}%)` });
+  if (id[0] === 'n') return icon({ fill: NRC[i], g: 'nurse', b: ROM[i + 1] });
+  return icon({ fill: ['#ffe066', '#ffc233', '#ff9f1c'][i], g: 'flower', b: ROM[i + 1] });
+}
+U.forEach(u => { u.ic = iconFor(u); });
 
 const R = [
   { id: 'r_click', name: 'Dard d’or', desc: 'Miel par clic ×2', cost: 1 },
@@ -846,10 +911,10 @@ function renderUps(list) {
   const key = list.map(u => u.id).join() + '|' + S.up.length;
   if (key !== upKey) {
     upKey = key;
-    $('#ups').innerHTML = list.map(u => `<button class="up" data-id="${u.id}"><span class="un">${u.name}</span><span class="uf">${u.sub}</span><span class="ud">${u.desc}</span><span class="uc">${fmt(costU(u))} gouttes</span></button>`).join('');
+    $('#ups').innerHTML = list.map(u => `<button class="up" data-id="${u.id}">${u.ic}<span class="un">${u.name}</span><span class="ud">${u.desc}</span><span class="uc">${fmt(costU(u))} gouttes</span></button>`).join('');
     $('#upsEmpty').hidden = list.length > 0;
     $('#upn').textContent = S.up.length;
-    $('#upo').innerHTML = S.up.map(id => `<span>${UID[id].name} · ${UID[id].sub}</span>`).join('');
+    $('#upo').innerHTML = S.up.map(id => `<span title="${UID[id].desc}">${UID[id].ic}${UID[id].name}</span>`).join('');
   }
   let aff = 0;
   $('#ups').querySelectorAll('.up').forEach(b => { const ok = S.honey >= costU(UID[b.dataset.id]); b.disabled = !ok; aff += ok; });
@@ -1013,7 +1078,7 @@ $('#roy').addEventListener('click', e => {
   S.jelly -= r.cost; S.royal.push(r.id); roy.add(r.id);
   calcPps(); toast('Trésor royal : ' + r.name, 'l'); render(true);
 });
-$('#roy').innerHTML = R.map(r => `<button class="up r" data-id="${r.id}"><span class="un">${r.name}</span><span class="ud">${r.desc}</span><span class="uf"></span><span class="uc"></span></button>`).join('');
+$('#roy').innerHTML = R.map(r => `<button class="up r" data-id="${r.id}">${icon({ fill: '#8e6ad8', g: RGLY[r.id], b: RBADGE[r.id] })}<span class="un">${r.name}</span><span class="ud">${r.desc}</span><span class="uf"></span><span class="uc"></span></button>`).join('');
 function renderEss() {
   const g = jellyGain(), pot = jellyPot();
   $('#jEff').textContent = pct(jellyEff());
