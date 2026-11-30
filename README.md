@@ -29,7 +29,7 @@ Sauvegarde automatique toutes les 10 s dans le navigateur, progression hors lign
 
 ## Mode admin (tests)
 
-Un onglet « Admin » caché s'affiche si l'on ajoute `#admin` à l'adresse de la page, ou si l'on tape `ruche-admin` au clavier (hors champ de texte). Il propose :
+Un onglet « Admin » caché s'affiche si l'on touche ou clique 7 fois de suite (en moins de 3 secondes) le titre « La Ruche Infinie », ce qui marche aussi sur téléphone. On peut aussi taper `ruche-admin` au clavier (hors champ de texte) ou ajouter `#admin` à l'adresse de la page. Il propose :
 
 - clic automatique (1 à 50 clics par seconde) ;
 - achat automatique des améliorations (les moins chères d'abord) et des bâtiments (le plus rentable d'abord) ;
