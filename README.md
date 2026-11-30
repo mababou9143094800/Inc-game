@@ -26,3 +26,15 @@ Le jeu est conçu pour durer des jours, avec plusieurs boucles de prestige. Sur 
 ## Sauvegarde
 
 Sauvegarde automatique toutes les 10 s dans le navigateur, progression hors ligne (25 % pendant 6 h de base, jusqu'à 100 % pendant 72 h avec les trésors royaux), export et import par code, notation scientifique en option.
+
+## Mode admin (tests)
+
+Un onglet « Admin » caché s'affiche si l'on ajoute `#admin` à l'adresse de la page, ou si l'on tape `ruche-admin` au clavier (hors champ de texte). Il propose :
+
+- clic automatique (1 à 50 clics par seconde) ;
+- achat automatique des améliorations (les moins chères d'abord) et des bâtiments (le plus rentable d'abord) ;
+- capture automatique des fleurs dorées ;
+- accélération du temps (×1, ×10, ×100, ×1000) ;
+- raccourcis : +1 h de production, faire apparaître une fleur dorée, +10 cristaux, +100 gelées royales.
+
+Une partie où ces outils ont servi est marquée « Partie de test » dans les statistiques. Le jeu tourne entièrement dans le navigateur : ce mode est caché, pas protégé, et quelqu'un qui lit le code peut le trouver.

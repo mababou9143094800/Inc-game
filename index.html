@@ -179,6 +179,12 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,Menlo,monospace;b
 .note{font-size:14px;color:var(--muted)}
 .chk{display:flex;align-items:center;gap:10px;font-weight:700;margin:6px 0 16px;cursor:pointer}
 .chk input{width:22px;height:22px;accent-color:var(--honeylo)}
+.chk{margin:4px 0 10px}
+.rng{display:grid;grid-template-columns:auto minmax(0,1fr) 3ch;gap:12px;align-items:center;margin:0 0 14px 32px;font-size:14px;font-weight:700;color:var(--muted)}
+.rng input{width:100%;accent-color:var(--lav);height:28px}
+.rng b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.adm{border:2px dashed var(--lav);border-radius:16px;padding:10px 14px;margin-bottom:14px;background:var(--lavbg);font-size:14px}
+#p-adm .seg button[aria-pressed=true]{background:var(--lav);color:#fff}
 .gwrap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:1040px){.gwrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
 .plots{display:grid;gap:6px;padding:10px;border-radius:18px;background:var(--soil);max-width:480px;width:100%}
@@ -269,6 +275,7 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,Menlo,monospace;b
       <button class="tab" role="tab" data-t="ach" aria-selected="false">Succès</button>
       <button class="tab" role="tab" data-t="sta" aria-selected="false">Statistiques</button>
       <button class="tab" role="tab" data-t="opt" aria-selected="false">Options</button>
+      <button class="tab" role="tab" data-t="adm" aria-selected="false" id="tadm" hidden>Admin</button>
     </div>
 
     <div class="pane" id="p-col" role="tabpanel">
@@ -348,6 +355,30 @@ textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,Menlo,monospace;b
       <h2>Recommencer</h2>
       <p class="note">Efface tout, y compris la gelée royale, les cristaux, les graines et les succès.</p>
       <div class="btns"><button class="btn warn" id="bReset">Réinitialiser la partie</button></div>
+    </div>
+
+    <div class="pane" id="p-adm" role="tabpanel" hidden>
+      <h2>Mode admin</h2>
+      <p class="adm">Outils réservés aux tests. Une partie où ils ont servi est marquée « partie de test » dans les statistiques. Pour revenir à cet onglet : ajoutez <b>#admin</b> à l’adresse, ou tapez <b>ruche-admin</b> au clavier.</p>
+      <h3>Mode automatique</h3>
+      <label class="chk"><input type="checkbox" id="aClick"> Clic automatique</label>
+      <div class="rng"><label for="aRate">Clics par seconde</label><input type="range" id="aRate" min="1" max="50" step="1" value="20"><b id="aRateV">20</b></div>
+      <label class="chk"><input type="checkbox" id="aUp"> Achat automatique des améliorations (les moins chères d’abord)</label>
+      <label class="chk"><input type="checkbox" id="aBld"> Achat automatique des bâtiments (le plus rentable d’abord)</label>
+      <label class="chk"><input type="checkbox" id="aFl"> Attraper automatiquement les fleurs dorées</label>
+      <h3>Vitesse du temps</h3>
+      <div class="seg" id="aSpeed"><button data-v="1">×1</button><button data-v="10">×10</button><button data-v="100">×100</button><button data-v="1000">×1000</button></div>
+      <h3>Raccourcis</h3>
+      <div class="btns">
+        <button class="btn gold sm" id="aAll">Tout activer</button>
+        <button class="btn sm" id="aStop">Tout arrêter</button>
+        <button class="btn sm" id="aHour">+1 h de production</button>
+        <button class="btn sm" id="aFlower">Faire apparaître une fleur dorée</button>
+        <button class="btn sm" id="aCrys">+10 cristaux</button>
+        <button class="btn sm" id="aJelly">+100 gelées royales</button>
+      </div>
+      <p class="note" id="aStat"></p>
+      <div class="btns"><button class="btn warn sm" id="aOff">Quitter le mode admin</button></div>
     </div>
   </section>
 </main>
@@ -585,9 +616,10 @@ const KEY = 'ruche-infinie-v2';
 const DEF = () => ({
   v: 2, honey: 0, run: 0, total: 0, clicks: 0, clicksRun: 0, hand: 0, owned: {}, lvl: {}, up: [], ach: [], jelly: 0, jellyTotal: 0, royal: [],
   prestiges: 0, flowers: 0, buffs: [], flowerT: 90, time: 0, runTime: 0, started: Date.now(), saved: Date.now(), buy: 1, sell: false, sci: false,
-  crystals: 0, crystalT: 0, crystalsTotal: 0, plots: Array(36).fill(null), seeds: ['trefle'], seed: 'trefle', harvested: 0, sold: 0,
+  crystals: 0, crystalT: 0, crystalsTotal: 0, plots: Array(36).fill(null), seeds: ['trefle'], seed: 'trefle', harvested: 0, sold: 0, cheated: false,
 });
 let S = DEF(), up = new Set(), roy = new Set(), ach = new Set();
+const AD = { on: false, click: false, rate: 20, up: false, bld: false, fl: false, speed: 1, acc: 0, nB: 0, nU: 0, nC: 0 };
 function sync() { up = new Set(S.up); roy = new Set(S.royal); ach = new Set(S.ach); SCI = !!S.sci; }
 function hydrate(d) {
   const b = DEF();
@@ -1126,6 +1158,7 @@ function renderStats() {
     ['Multiplicateur des variétés de miel', '×' + fmt(fv, 1)], ['Bonus de la gelée royale', '+' + pct(S.jellyTotal * jellyEff())], ['Effets du jardin', (gfx.prod >= 0 ? '+' : '') + pct(gfx.prod)],
     ['Fleurs dorées attrapées', fmt(S.flowers)], ['Cristaux de miel obtenus', fmt(S.crystalsTotal)], ['Plantes récoltées', fmt(S.harvested)],
     ['Essaimages', fmt(S.prestiges)], ['Gelée royale obtenue', fmt(S.jellyTotal)], ['Durée de cette colonie', fmtT(S.runTime)], ['Temps de jeu total', fmtT(S.time)],
+    ['Type de partie', S.cheated ? 'Partie de test (mode admin)' : 'Normale'],
   ];
   $('#stats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 }
@@ -1153,6 +1186,69 @@ $('#bReset').addEventListener('click', () => {
   reload(null); toast('Nouvelle partie commencée');
 });
 
+/* ================= Mode admin ================= */
+const AKEY = 'ruche-admin';
+function saveAD() { try { localStorage.setItem(AKEY, JSON.stringify({ on: AD.on, click: AD.click, rate: AD.rate, up: AD.up, bld: AD.bld, fl: AD.fl, speed: AD.speed })); } catch (e) { } }
+function loadAD() { try { const d = JSON.parse(localStorage.getItem(AKEY) || '{}'); for (const k of ['on', 'click', 'up', 'bld', 'fl']) if (typeof d[k] === 'boolean') AD[k] = d[k]; if (d.rate >= 1 && d.rate <= 50) AD.rate = d.rate; if ([1, 10, 100, 1000].includes(d.speed)) AD.speed = d.speed; } catch (e) { } }
+const adActive = () => AD.on && (AD.click || AD.up || AD.bld || AD.fl || AD.speed > 1);
+function syncAdminUI() {
+  $('#tadm').hidden = !AD.on;
+  $('#aClick').checked = AD.click; $('#aUp').checked = AD.up; $('#aBld').checked = AD.bld; $('#aFl').checked = AD.fl;
+  $('#aRate').value = AD.rate; $('#aRateV').textContent = AD.rate;
+  document.querySelectorAll('#aSpeed button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === AD.speed));
+}
+function setAdmin(on) {
+  AD.on = on;
+  if (!on) { AD.click = AD.up = AD.bld = AD.fl = false; AD.speed = 1; try { if (location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  saveAD(); syncAdminUI();
+  if (on) { setTab('adm'); toast('Mode admin activé', 'l'); }
+  else { if (tab === 'adm') setTab('col'); toast('Mode admin désactivé'); }
+}
+function cheat() { S.cheated = true; }
+function buyBest() {
+  for (let k = 0; k < 250; k++) {
+    calcPps();
+    const gm = gMult();
+    let best = null, br = Infinity;
+    for (const p of P) { if (!known(p)) continue; const r = costP(p, 1) / (unitPps(p) * gm); if (r < br) { br = r; best = p; } }
+    if (!best || S.honey < costP(best, 1)) break;
+    S.honey -= costP(best, 1); S.owned[best.id] = own(best.id) + 1; AD.nB++;
+  }
+  calcPps(); syncBees();
+}
+function adminTick(dt) {
+  if (!adActive()) return;
+  cheat();
+  if (AD.click) {
+    AD.acc += AD.rate * dt;
+    const n = Math.floor(AD.acc);
+    if (n > 0) { AD.acc -= n; calcPps(); const v = clickVal() * n; earn(v); S.clicks += n; S.clicksRun += n; S.hand += v; AD.nC += n; }
+  }
+  if (AD.fl) { if (flowerEl) catchFlower(flowerEl); for (const m of minis.slice()) miniCatch(m.el); }
+  if (AD.up) { let n = 0; for (const u of avail()) { if (buyUp(u)) { AD.nU++; n++; } else break; } if (n) upKey = ''; }
+  if (AD.bld) buyBest();
+}
+[['aClick', 'click'], ['aUp', 'up'], ['aBld', 'bld'], ['aFl', 'fl']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { AD[k] = e.target.checked; saveAD(); render(true); }));
+$('#aRate').addEventListener('input', e => { AD.rate = +e.target.value; $('#aRateV').textContent = AD.rate; saveAD(); });
+document.querySelectorAll('#aSpeed button').forEach(b => b.addEventListener('click', () => { AD.speed = +b.dataset.v; saveAD(); syncAdminUI(); render(true); }));
+$('#aAll').addEventListener('click', () => { AD.click = AD.up = AD.bld = AD.fl = true; saveAD(); syncAdminUI(); render(true); });
+$('#aStop').addEventListener('click', () => { AD.click = AD.up = AD.bld = AD.fl = false; AD.speed = 1; saveAD(); syncAdminUI(); render(true); });
+$('#aHour').addEventListener('click', () => { cheat(); calcPps(); const g = Math.max(ppsBase * 3600, 1000); earn(g); toast(`Admin : +${fmt(g)} gouttes`, 'l'); render(true); });
+$('#aFlower').addEventListener('click', () => { cheat(); if (!flowerEl) showFlower(); });
+$('#aCrys').addEventListener('click', () => { cheat(); S.crystals += 10; S.crystalsTotal += 10; checkAch(); render(true); });
+$('#aJelly').addEventListener('click', () => { cheat(); S.jelly += 100; S.jellyTotal += 100; calcPps(); checkAch(); render(true); });
+$('#aOff').addEventListener('click', () => setAdmin(false));
+addEventListener('hashchange', () => { if (location.hash === '#admin' && !AD.on) setAdmin(true); });
+let keyBuf = '';
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea') || e.key.length !== 1) return;
+  keyBuf = (keyBuf + e.key.toLowerCase()).slice(-11);
+  if (keyBuf === 'ruche-admin') { keyBuf = ''; setAdmin(!AD.on); }
+});
+function renderAdmin() {
+  $('#aStat').textContent = `Depuis l’ouverture de la page, le mode automatique a fait ${fmt(AD.nC)} clics et acheté ${fmt(AD.nB)} bâtiments et ${fmt(AD.nU)} améliorations.` + (S.cheated ? ' Cette partie est marquée comme partie de test.' : '');
+}
+
 /* ================= Rendu ================= */
 let slow = 0;
 function render(force) {
@@ -1178,6 +1274,7 @@ function render(force) {
 
   const bf = S.buffs.map(b => `<span class="chip g">${b.name} · ${Math.ceil(b.t)} s</span>`);
   if (S.jellyTotal) bf.push(`<span class="chip l">Gelée royale +${pct(S.jellyTotal * jellyEff())}</span>`);
+  if (adActive()) bf.push(`<span class="chip l">Admin${AD.click || AD.up || AD.bld || AD.fl ? ' · auto' : ''}${AD.speed > 1 ? ' · temps ×' + AD.speed : ''}</span>`);
   const bh = bf.join('');
   const bx = $('#buffs'); if (bx.dataset.h !== bh) { bx.dataset.h = bh; bx.innerHTML = bh; }
 
@@ -1198,6 +1295,7 @@ function render(force) {
     if (tab === 'ess') renderEss();
     if (tab === 'ach') renderAch();
     if (tab === 'sta') renderStats();
+    if (tab === 'adm') renderAdmin();
   }
 }
 
@@ -1229,7 +1327,10 @@ function tick() {
   let dt = (now - last) / 1000; last = now;
   if (dt > 30) { offline(dt); dt = .1; }
   if (dt < 0) dt = 0;
+  const real = dt;
+  if (AD.on) dt *= AD.speed;
   advance(dt, true);
+  adminTick(dt);
   if (flowerEl) {
     flowerLeft -= dt;
     if (flowerLeft <= 0) { if (roy.has('r_guard')) catchFlower(flowerEl); else hideFlower(); }
@@ -1241,7 +1342,7 @@ function tick() {
   for (const m of minis) { m.t -= dt; if (m.t <= 0) m.el.remove(); }
   minis = minis.filter(m => m.t > 0);
   if ((achTick += dt) > 1) { achTick = 0; checkAch(); }
-  if ((saveTick += dt) > 10) { saveTick = 0; save(); }
+  if ((saveTick += real) > 10) { saveTick = 0; save(); }
   render();
 }
 
@@ -1249,6 +1350,7 @@ function start(data) {
   let d = data && typeof data.honey === 'number' ? data : null;
   if (!d) { try { const raw = localStorage.getItem(KEY); if (raw) d = JSON.parse(raw); } catch (e) { d = null; } }
   S = hydrate(d); sync(); gardenFx(); calcPps();
+  loadAD(); if (location.hash === '#admin') AD.on = true; syncAdminUI();
   if (d) { const away = (Date.now() - (S.saved || Date.now())) / 1000; if (away > 30) offline(away); }
   syncBees(); checkAch(); render(true);
   window.claude?.hot?.snapshot?.(() => S);
